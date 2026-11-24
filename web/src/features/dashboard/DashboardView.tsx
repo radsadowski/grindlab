@@ -3,6 +3,7 @@ import { getActivities, getDailyHealth, getProfile, listGoals, listPlans } from 
 import { Badge } from "../../components/ui/badge";
 import { Card, CardContent, CardDescription, CardTitle } from "../../components/ui/card";
 import { MetricChart, BarChart } from "../../components/charts";
+import { SummaryCard } from "./SummaryCard";
 import { cn, formatDate, formatNumber } from "../../lib/utils";
 
 const WINDOW_DAYS = 30;
@@ -45,6 +46,8 @@ export function DashboardView() {
         </div>
         {activePlan && <Badge variant="success">plan v{activePlan.version} · active</Badge>}
       </header>
+
+      <SummaryCard />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label="Sleep score" value={fmt(last?.sleepScore)} sub={last ? formatDate(last.day) : undefined} />

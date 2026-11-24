@@ -74,7 +74,7 @@ func NewRouter(deps Deps) http.Handler {
 		climbing.Routes(api, deps.Climbing)
 		chat.Routes(api, deps.Chat, deps.Coach)
 		syncapi.Routes(api, deps.Sync)
-		dashboard.Routes(api, deps.Dashboard)
+		dashboard.Routes(api, deps.Dashboard, deps.Coach)
 	})
 
 	return r

@@ -1,5 +1,14 @@
 basePath: /api
 definitions:
+  coach.SummaryResult:
+    properties:
+      content:
+        type: string
+      days:
+        type: integer
+      generatedAt:
+        type: string
+    type: object
   entities.Activity:
     properties:
       athleteId:
@@ -810,6 +819,37 @@ paths:
       summary: Update a climbing session
       tags:
       - climbing
+  /dashboard/summary:
+    post:
+      consumes:
+      - application/json
+      description: 'On-demand AI summary of the last N days: goals, plan compliance,
+        activities and health stats mixed into an honest verdict-style report (markdown).'
+      parameters:
+      - description: '{days: 7}'
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/coach.SummaryResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Generate a training summary
+      tags:
+      - dashboard
   /goals:
     get:
       description: All goals of the athlete, newest first.

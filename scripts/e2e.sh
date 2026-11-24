@@ -82,6 +82,7 @@ echo "dashboard"
 check "health history" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$API/health?days=7")"
 check "activity history" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$API/activities?days=7")"
 check "health days param validated" "400" "$(curl -s -o /dev/null -w '%{http_code}' "$API/health?days=500")"
+check "summary days validated" "400" "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/dashboard/summary -H 'content-type: application/json' -d '{"days":91}')"
 
 echo
 if [ "$failures" -gt 0 ]; then

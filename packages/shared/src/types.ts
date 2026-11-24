@@ -287,3 +287,9 @@ export type Activity = {
   vo2max: number | null;
   createdAt: string;
 };
+
+export type DashboardSummary = {
+  content: string;
+  days: number;
+  generatedAt: string;
+};

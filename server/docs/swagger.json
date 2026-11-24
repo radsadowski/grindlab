@@ -402,6 +402,52 @@
                 }
             }
         },
+        "/dashboard/summary": {
+            "post": {
+                "description": "On-demand AI summary of the last N days: goals, plan compliance, activities and health stats mixed into an honest verdict-style report (markdown).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "dashboard"
+                ],
+                "summary": "Generate a training summary",
+                "parameters": [
+                    {
+                        "description": "{days: 7}",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/coach.SummaryResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/goals": {
             "get": {
                 "description": "All goals of the athlete, newest first.",
@@ -879,6 +925,20 @@
         }
     },
     "definitions": {
+        "coach.SummaryResult": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "generatedAt": {
+                    "type": "string"
+                }
+            }
+        },
         "entities.Activity": {
             "type": "object",
             "properties": {

@@ -9,6 +9,7 @@ import type {
   CreateGoalInput,
   CreatePlanInput,
   DailyHealth,
+  DashboardSummary,
   Goal,
   GoalProgress,
   HealthStatus,
@@ -145,4 +146,11 @@ export function getDailyHealth(days = 30): Promise<DailyHealth[]> {
 
 export function getActivities(days = 30): Promise<Activity[]> {
   return apiFetch<Activity[]>(`/api/activities?days=${days}`);
+}
+
+export function generateDashboardSummary(days = 7): Promise<DashboardSummary> {
+  return apiFetch<DashboardSummary>("/api/dashboard/summary", {
+    method: "POST",
+    body: JSON.stringify({ days }),
+  });
 }

@@ -2,6 +2,7 @@
 package dashboard
 
 import (
+	"encoding/json"
 	"net/http"
 	"strconv"
 
@@ -9,18 +10,21 @@ import (
 
 	domainerrors "github.com/radosny/vcoach/server/internal/errors"
 	"github.com/radosny/vcoach/server/internal/server/httpx"
+	coachsvc "github.com/radosny/vcoach/server/internal/service/coach"
 	dashboardsvc "github.com/radosny/vcoach/server/internal/service/dashboard"
 )
 
 type handler struct {
-	svc *dashboardsvc.Service
+	svc   *dashboardsvc.Service
+	coach *coachsvc.Service
 }
 
 // Routes registers dashboard endpoints on the /api router.
-func Routes(r chi.Router, svc *dashboardsvc.Service) {
-	h := &handler{svc: svc}
+func Routes(r chi.Router, svc *dashboardsvc.Service, coach *coachsvc.Service) {
+	h := &handler{svc: svc, coach: coach}
 	r.Get("/health", h.dailyHealth)
 	r.Get("/activities", h.activities)
+	r.Post("/dashboard/summary", h.summary)
 }
 
 // dailyHealth godoc
@@ -81,4 +85,37 @@ func daysParam(r *http.Request) (int, error) {
 		return 0, domainerrors.NewValidationError("days must be an integer, got %q", value)
 	}
 	return days, nil
+}
+
+// summary godoc
+// @Summary      Generate a training summary
+// @Description  On-demand AI summary of the last N days: goals, plan compliance, activities and health stats mixed into an honest verdict-style report (markdown).
+// @Tags         dashboard
+// @Accept       json
+// @Produce      json
+// @Param        body body object true "{days: 7}"
+// @Success      200 {object} coach.SummaryResult
+// @Failure      400 {object} httpx.ErrorResponse
+// @Failure      500 {object} httpx.ErrorResponse
+// @Router       /dashboard/summary [post]
+func (h *handler) summary(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Days int `json:"days"`
+	}
+	if r.Body != nil {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			httpx.WriteError(w, domainerrors.NewValidationError("invalid JSON body: %v", err))
+			return
+		}
+	}
+	if body.Days == 0 {
+		body.Days = 7
+	}
+
+	summary, err := h.coach.GenerateSummary(r.Context(), httpx.AthleteID(r.Context()), body.Days)
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, summary)
 }
