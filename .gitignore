@@ -2,6 +2,7 @@
 node_modules/
 dist/
 server/bin/
+server/tmp/
 *.log
 .DS_Store
 .kimchi/

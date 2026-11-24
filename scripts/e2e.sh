@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# End-to-end smoke test against the running docker compose stack.
-# Exercises: health, profile, goal creation + validation, plan versioning,
-# climbing log, chat session storage and the SSE coach error path (no LLM
-# configured in the smoke environment).
+# End-to-end smoke test against a THROWAWAY stack: own database, no
+# Garmin/LLM keys, torn down afterwards. Never touches the live stack
+# or its data. Run: bash scripts/e2e.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-API="http://localhost:3000/api"
+COMPOSE_FILE="scripts/docker-compose.e2e.yml"
+API="http://localhost:13000/api"
 failures=0
 
 check() {
@@ -21,11 +21,19 @@ check() {
   fi
 }
 
-echo "vcoach e2e smoke"
+cleanup() {
+  docker compose -f "$COMPOSE_FILE" down -v --remove-orphans >/dev/null 2>&1 || true
+}
+trap cleanup EXIT INT TERM
+
+echo "starting isolated e2e stack (this builds images if needed)"
+docker compose -f "$COMPOSE_FILE" up -d --build --wait >/dev/null
+
+echo "vcoach e2e smoke (isolated stack)"
 
 echo "health"
-check "healthz" "200" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/healthz)"
-check "spa served" "200" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/)"
+check "healthz" "200" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:13000/healthz)"
+check "spa served" "200" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:13000/)"
 check "ping (resolver + db)" "200" "$(curl -s -o /dev/null -w '%{http_code}' $API/ping)"
 
 echo "profile"
@@ -69,6 +77,11 @@ check "user message persisted" "yes" "$(curl -s -N -X POST $API/chat-sessions/$S
 
 echo "sync"
 check "sync status present" "200" "$(curl -s -o /dev/null -w '%{http_code}' $API/sync/status)"
+
+echo "dashboard"
+check "health history" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$API/health?days=7")"
+check "activity history" "200" "$(curl -s -o /dev/null -w '%{http_code}' "$API/activities?days=7")"
+check "health days param validated" "400" "$(curl -s -o /dev/null -w '%{http_code}' "$API/health?days=500")"
 
 echo
 if [ "$failures" -gt 0 ]; then

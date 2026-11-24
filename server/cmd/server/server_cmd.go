@@ -23,6 +23,7 @@ import (
 	chatsvc "github.com/radosny/vcoach/server/internal/service/chat"
 	climbingsvc "github.com/radosny/vcoach/server/internal/service/climbing"
 	"github.com/radosny/vcoach/server/internal/service/coach"
+	dashboardsvc "github.com/radosny/vcoach/server/internal/service/dashboard"
 	"github.com/radosny/vcoach/server/internal/service/garmin"
 	goalsvc "github.com/radosny/vcoach/server/internal/service/goals"
 	plansvc "github.com/radosny/vcoach/server/internal/service/plans"
@@ -76,15 +77,16 @@ func run(ctx context.Context) error {
 	})
 
 	handler := server.NewRouter(server.Deps{
-		Log:      log,
-		Athletes: repo,
-		Profile:  profileService,
-		Goals:    goalsvc.New(repo),
-		Plans:    plansvc.New(repo),
-		Climbing: climbingsvc.New(repo),
-		Chat:     chatsvc.New(repo),
-		Sync:     syncService,
-		Coach:    coachService,
+		Log:       log,
+		Athletes:  repo,
+		Profile:   profileService,
+		Goals:     goalsvc.New(repo),
+		Plans:     plansvc.New(repo),
+		Climbing:  climbingsvc.New(repo),
+		Chat:      chatsvc.New(repo),
+		Sync:      syncService,
+		Coach:     coachService,
+		Dashboard: dashboardsvc.New(repo),
 	})
 
 	httpSrv := &http.Server{

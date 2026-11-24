@@ -187,7 +187,7 @@ func TestService(t *testing.T) {
 				{CalendarDate: "", SleepTimeSeconds: 0},
 			},
 			"battery": []garmin.DailyBodyBattery{
-				{CalendarDate: "", Charged: 80},
+				{Date: "", Charged: 80},
 			},
 			"weights": []garmin.WeightMeasurement{},
 			"vo2max":  []garmin.VO2MaxMeasurement{},

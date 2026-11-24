@@ -1,4 +1,5 @@
 import type {
+  Activity,
   Athlete,
   AthleteWithDerived,
   ChatMessage,
@@ -7,6 +8,7 @@ import type {
   CreateClimbingSessionInput,
   CreateGoalInput,
   CreatePlanInput,
+  DailyHealth,
   Goal,
   GoalProgress,
   HealthStatus,
@@ -135,4 +137,12 @@ export function syncNow(): Promise<SyncResult> {
 
 export function getSyncStatus(): Promise<SyncStatus> {
   return apiFetch<SyncStatus>("/api/sync/status");
+}
+
+export function getDailyHealth(days = 30): Promise<DailyHealth[]> {
+  return apiFetch<DailyHealth[]>(`/api/health?days=${days}`);
+}
+
+export function getActivities(days = 30): Promise<Activity[]> {
+  return apiFetch<Activity[]>(`/api/activities?days=${days}`);
 }

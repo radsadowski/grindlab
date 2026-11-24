@@ -1,5 +1,32 @@
 basePath: /api
 definitions:
+  entities.Activity:
+    properties:
+      athleteId:
+        type: string
+      avgHR:
+        type: integer
+      createdAt:
+        type: string
+      distanceM:
+        type: number
+      durationSec:
+        type: integer
+      externalId:
+        type: string
+      id:
+        type: string
+      maxHR:
+        type: integer
+      sport:
+        type: string
+      sportFamily:
+        type: string
+      startTime:
+        type: string
+      vo2max:
+        type: number
+    type: object
   entities.ChatMessage:
     properties:
       athleteId:
@@ -133,6 +160,33 @@ definitions:
         type: string
       weekNumber:
         type: integer
+    type: object
+  entities.DailyHealth:
+    properties:
+      athleteId:
+        type: string
+      bodyBattery:
+        type: integer
+      createdAt:
+        type: string
+      day:
+        type: string
+      hrvMs:
+        type: integer
+      id:
+        type: string
+      restingHr:
+        type: integer
+      sleepHours:
+        type: number
+      sleepScore:
+        type: integer
+      steps:
+        type: integer
+      stressAvg:
+        type: integer
+      weightKg:
+        type: number
     type: object
   entities.Goal:
     properties:
@@ -495,6 +549,31 @@ info:
   title: vcoach API
   version: "1.0"
 paths:
+  /activities:
+    get:
+      description: 'Garmin activities in the look-back window: sport, date, duration,
+        distance, heart rate, VO2max.'
+      parameters:
+      - description: Look-back window in days (default 30, max 90)
+        in: query
+        name: days
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/entities.Activity'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Get activity history
+      tags:
+      - dashboard
   /chat-sessions:
     get:
       description: The athlete's coaching conversations, newest first.
@@ -858,6 +937,31 @@ paths:
       summary: Get goal progress
       tags:
       - goals
+  /health:
+    get:
+      description: Per-day sleep score and duration, HRV, resting HR, body battery,
+        stress, steps and weight for the look-back window.
+      parameters:
+      - description: Look-back window in days (default 30, max 90)
+        in: query
+        name: days
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/entities.DailyHealth'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Get daily health history
+      tags:
+      - dashboard
   /plans:
     get:
       description: All plan versions of the athlete, newest version first.

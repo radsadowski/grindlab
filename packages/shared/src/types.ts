@@ -257,3 +257,33 @@ export type GoalProgress = {
   run?: RunProgress;
   climb?: ClimbProgress;
 };
+
+export type DailyHealth = {
+  id: string;
+  athleteId: string;
+  day: string;
+  sleepScore: number | null;
+  sleepHours: number | null;
+  hrvMs: number | null;
+  restingHr: number | null;
+  bodyBattery: number | null;
+  stressAvg: number | null;
+  steps: number | null;
+  weightKg: number | null;
+  createdAt: string;
+};
+
+export type Activity = {
+  id: string;
+  athleteId: string;
+  externalId: string;
+  sport: string;
+  sportFamily: string;
+  startTime: string;
+  durationSec: number;
+  distanceM: number | null;
+  avgHr: number | null;
+  maxHr: number | null;
+  vo2max: number | null;
+  createdAt: string;
+};

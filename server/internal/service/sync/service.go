@@ -279,7 +279,7 @@ func (s *Service) syncDailyHealth(ctx context.Context, athleteID uuid.UUID) (int
 			if entry.Charged <= 0 {
 				continue
 			}
-			day := add(entry.CalendarDate)
+			day := add(entry.Date)
 			if day == nil {
 				continue
 			}

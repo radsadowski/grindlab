@@ -69,7 +69,7 @@ func healthFixture() map[string]any {
 			{CalendarDate: "2026-11-20", SleepTimeSeconds: 7.5 * 3600, SleepScores: garmin.SleepScoreBlocks{Overall: garmin.SleepScoreValue{Value: 82}}},
 		},
 		"battery": []garmin.DailyBodyBattery{
-			{CalendarDate: "2026-11-20", Charged: 55},
+			{Date: "2026-11-20", Charged: 55},
 		},
 		"weights": []garmin.WeightMeasurement{
 			{Date: "2026-11-20", Weight: 72.4},

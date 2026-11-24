@@ -13,6 +13,43 @@
     "host": "localhost:8080",
     "basePath": "/api",
     "paths": {
+        "/activities": {
+            "get": {
+                "description": "Garmin activities in the look-back window: sport, date, duration, distance, heart rate, VO2max.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "dashboard"
+                ],
+                "summary": "Get activity history",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Look-back window in days (default 30, max 90)",
+                        "name": "days",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/entities.Activity"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/chat-sessions": {
             "get": {
                 "description": "The athlete's coaching conversations, newest first.",
@@ -552,6 +589,43 @@
                 }
             }
         },
+        "/health": {
+            "get": {
+                "description": "Per-day sleep score and duration, HRV, resting HR, body battery, stress, steps and weight for the look-back window.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "dashboard"
+                ],
+                "summary": "Get daily health history",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Look-back window in days (default 30, max 90)",
+                        "name": "days",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/entities.DailyHealth"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/plans": {
             "get": {
                 "description": "All plan versions of the athlete, newest version first.",
@@ -805,6 +879,47 @@
         }
     },
     "definitions": {
+        "entities.Activity": {
+            "type": "object",
+            "properties": {
+                "athleteId": {
+                    "type": "string"
+                },
+                "avgHR": {
+                    "type": "integer"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "distanceM": {
+                    "type": "number"
+                },
+                "durationSec": {
+                    "type": "integer"
+                },
+                "externalId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "maxHR": {
+                    "type": "integer"
+                },
+                "sport": {
+                    "type": "string"
+                },
+                "sportFamily": {
+                    "type": "string"
+                },
+                "startTime": {
+                    "type": "string"
+                },
+                "vo2max": {
+                    "type": "number"
+                }
+            }
+        },
         "entities.ChatMessage": {
             "type": "object",
             "properties": {
@@ -1007,6 +1122,47 @@
                 },
                 "weekNumber": {
                     "type": "integer"
+                }
+            }
+        },
+        "entities.DailyHealth": {
+            "type": "object",
+            "properties": {
+                "athleteId": {
+                    "type": "string"
+                },
+                "bodyBattery": {
+                    "type": "integer"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "day": {
+                    "type": "string"
+                },
+                "hrvMs": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "restingHr": {
+                    "type": "integer"
+                },
+                "sleepHours": {
+                    "type": "number"
+                },
+                "sleepScore": {
+                    "type": "integer"
+                },
+                "steps": {
+                    "type": "integer"
+                },
+                "stressAvg": {
+                    "type": "integer"
+                },
+                "weightKg": {
+                    "type": "number"
                 }
             }
         },

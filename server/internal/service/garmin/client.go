@@ -102,10 +102,11 @@ type SleepScoreValue struct {
 	Value int `json:"value"`
 }
 
-// DailyBodyBattery holds the end-of-day body battery charge.
+// DailyBodyBattery holds the end-of-day body battery charge. The endpoint
+// reports the day in the "date" field (not "calendarDate").
 type DailyBodyBattery struct {
-	CalendarDate string `json:"calendarDate"`
-	Charged      int    `json:"charged"`
+	Date    string `json:"date"`
+	Charged int    `json:"charged"`
 }
 
 // WeightMeasurement is one weight sample.

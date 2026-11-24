@@ -15,6 +15,7 @@ import (
 
 	"github.com/radosny/vcoach/server/internal/server/chat"
 	"github.com/radosny/vcoach/server/internal/server/climbing"
+	"github.com/radosny/vcoach/server/internal/server/dashboard"
 	"github.com/radosny/vcoach/server/internal/server/goals"
 	"github.com/radosny/vcoach/server/internal/server/plans"
 	"github.com/radosny/vcoach/server/internal/server/profile"
@@ -22,6 +23,7 @@ import (
 	chatsvc "github.com/radosny/vcoach/server/internal/service/chat"
 	climbingsvc "github.com/radosny/vcoach/server/internal/service/climbing"
 	coachsvc "github.com/radosny/vcoach/server/internal/service/coach"
+	dashboardsvc "github.com/radosny/vcoach/server/internal/service/dashboard"
 	goalsvc "github.com/radosny/vcoach/server/internal/service/goals"
 	plansvc "github.com/radosny/vcoach/server/internal/service/plans"
 	profilesvc "github.com/radosny/vcoach/server/internal/service/profile"
@@ -30,15 +32,16 @@ import (
 
 // Deps carries the router's collaborators.
 type Deps struct {
-	Log      *slog.Logger
-	Athletes AthleteStore
-	Profile  *profilesvc.Service
-	Goals    *goalsvc.Service
-	Plans    *plansvc.Service
-	Climbing *climbingsvc.Service
-	Chat     *chatsvc.Service
-	Sync     *syncsvc.Service
-	Coach    *coachsvc.Service
+	Log       *slog.Logger
+	Athletes  AthleteStore
+	Profile   *profilesvc.Service
+	Goals     *goalsvc.Service
+	Plans     *plansvc.Service
+	Climbing  *climbingsvc.Service
+	Chat      *chatsvc.Service
+	Sync      *syncsvc.Service
+	Coach     *coachsvc.Service
+	Dashboard *dashboardsvc.Service
 }
 
 // AthleteStore resolves the current athlete. Implemented by the repository;
@@ -71,6 +74,7 @@ func NewRouter(deps Deps) http.Handler {
 		climbing.Routes(api, deps.Climbing)
 		chat.Routes(api, deps.Chat, deps.Coach)
 		syncapi.Routes(api, deps.Sync)
+		dashboard.Routes(api, deps.Dashboard)
 	})
 
 	return r

@@ -1,0 +1,45 @@
+# Isolated stack for the e2e smoke test: own database, no Garmin/LLM keys,
+# ports 13000/13080 so it never collides with the live stack.
+name: vcoach-e2e
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: vcoach
+      POSTGRES_PASSWORD: vcoach
+      POSTGRES_DB: vcoach
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vcoach -d vcoach"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ../server
+    environment:
+      DATABASE_URL: postgres://vcoach:vcoach@db:5432/vcoach?sslmode=disable
+      PORT: "8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+    environment:
+      API_TARGET: http://api:8080
+      PORT: 3000
+    ports:
+      - "13000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
