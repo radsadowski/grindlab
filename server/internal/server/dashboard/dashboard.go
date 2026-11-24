@@ -7,24 +7,27 @@ import (
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 
 	domainerrors "github.com/radosny/vcoach/server/internal/errors"
 	"github.com/radosny/vcoach/server/internal/server/httpx"
-	coachsvc "github.com/radosny/vcoach/server/internal/service/coach"
 	dashboardsvc "github.com/radosny/vcoach/server/internal/service/dashboard"
+	summarysvc "github.com/radosny/vcoach/server/internal/service/summary"
 )
 
 type handler struct {
-	svc   *dashboardsvc.Service
-	coach *coachsvc.Service
+	svc       *dashboardsvc.Service
+	summaries *summarysvc.Service
 }
 
 // Routes registers dashboard endpoints on the /api router.
-func Routes(r chi.Router, svc *dashboardsvc.Service, coach *coachsvc.Service) {
-	h := &handler{svc: svc, coach: coach}
+func Routes(r chi.Router, svc *dashboardsvc.Service, summaries *summarysvc.Service) {
+	h := &handler{svc: svc, summaries: summaries}
 	r.Get("/health", h.dailyHealth)
 	r.Get("/activities", h.activities)
 	r.Post("/dashboard/summary", h.summary)
+	r.Get("/dashboard/summary", h.summaryList)
+	r.Get("/dashboard/summary/{id}", h.summaryTask)
 }
 
 // dailyHealth godoc
@@ -88,15 +91,14 @@ func daysParam(r *http.Request) (int, error) {
 }
 
 // summary godoc
-// @Summary      Generate a training summary
-// @Description  On-demand AI summary of the last N days: goals, plan compliance, activities and health stats mixed into an honest verdict-style report (markdown).
+// @Summary      Submit a training summary task
+// @Description  Creates an asynchronous summary task (202): a background worker generates the report and stores it; poll the task by ID until its status is done or failed.
 // @Tags         dashboard
 // @Accept       json
 // @Produce      json
 // @Param        body body object true "{days: 7}"
-// @Success      200 {object} coach.SummaryResult
+// @Success      202 {object} entities.SummaryTask
 // @Failure      400 {object} httpx.ErrorResponse
-// @Failure      500 {object} httpx.ErrorResponse
 // @Router       /dashboard/summary [post]
 func (h *handler) summary(w http.ResponseWriter, r *http.Request) {
 	var body struct {
@@ -112,10 +114,51 @@ func (h *handler) summary(w http.ResponseWriter, r *http.Request) {
 		body.Days = 7
 	}
 
-	summary, err := h.coach.GenerateSummary(r.Context(), httpx.AthleteID(r.Context()), body.Days)
+	task, err := h.summaries.Submit(r.Context(), httpx.AthleteID(r.Context()), body.Days)
 	if err != nil {
 		httpx.WriteError(w, err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, summary)
+	httpx.WriteJSON(w, http.StatusAccepted, task)
+}
+
+// summaryTask godoc
+// @Summary      Get a summary task
+// @Description  Poll a summary task: status pending/running while the worker generates, done with content or failed with error afterwards.
+// @Tags         dashboard
+// @Produce      json
+// @Param        id path string true "Task ID"
+// @Success      200 {object} entities.SummaryTask
+// @Failure      400 {object} httpx.ErrorResponse
+// @Failure      404 {object} httpx.ErrorResponse
+// @Router       /dashboard/summary/{id} [get]
+func (h *handler) summaryTask(w http.ResponseWriter, r *http.Request) {
+	taskID, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		httpx.WriteError(w, domainerrors.NewValidationError("invalid task id %q", chi.URLParam(r, "id")))
+		return
+	}
+
+	task, err := h.summaries.Get(r.Context(), httpx.AthleteID(r.Context()), taskID)
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, task)
+}
+
+// summaryList godoc
+// @Summary      List summary tasks
+// @Description  Recent summary tasks, newest first — a history of generated reports.
+// @Tags         dashboard
+// @Produce      json
+// @Success      200 {array} entities.SummaryTask
+// @Router       /dashboard/summary [get]
+func (h *handler) summaryList(w http.ResponseWriter, r *http.Request) {
+	tasks, err := h.summaries.List(r.Context(), httpx.AthleteID(r.Context()))
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, tasks)
 }

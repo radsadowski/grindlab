@@ -1,19 +1,49 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
-import { generateDashboardSummary } from "@vcoach/shared";
+import { generateDashboardSummary, getSummaryTask } from "@vcoach/shared";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "../../components/ui/card";
 import { cn } from "../../lib/utils";
 
 const PERIODS = [7, 30] as const;
+const POLL_INTERVAL_MS = 2000;
 
 export function SummaryCard() {
+  const queryClient = useQueryClient();
   const [days, setDays] = useState<(typeof PERIODS)[number]>(7);
+  const [taskId, setTaskId] = useState<string | null>(null);
 
-  const summary = useMutation({
-    mutationFn: () => generateDashboardSummary(days),
+  const task = useQuery({
+    queryKey: ["summary-task", taskId],
+    queryFn: () => getSummaryTask(taskId!),
+    enabled: !!taskId,
+    // Poll while pending/running; stop once done or failed.
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === "done" || status === "failed" ? false : POLL_INTERVAL_MS;
+    },
   });
+
+  const submit = useMutation({
+    mutationFn: () => generateDashboardSummary(days),
+    onSuccess: (created) => {
+      setTaskId(created.id);
+      queryClient.invalidateQueries({ queryKey: ["summary-task"] });
+    },
+  });
+
+  // Reset the poll target when the query data arrives for a new task.
+  useEffect(() => {
+    if (task.data?.status === "done" || task.data?.status === "failed") {
+      queryClient.invalidateQueries({ queryKey: ["summary-history"] });
+    }
+  }, [task.data?.status, queryClient]);
+
+  const busy = submit.isPending || task.data?.status === "pending" || task.data?.status === "running";
+  const content = task.data?.status === "done" ? task.data.content : null;
+  const error =
+    task.data?.status === "failed" ? task.data.error ?? "summary generation failed" : null;
 
   return (
     <Card>
@@ -41,28 +71,30 @@ export function SummaryCard() {
               </button>
             ))}
           </div>
-          <Button onClick={() => summary.mutate()} disabled={summary.isPending}>
-            {summary.isPending ? "Analyzing…" : "Generate"}
+          <Button onClick={() => submit.mutate()} disabled={busy}>
+            {busy ? "Generating…" : "Generate"}
           </Button>
         </div>
       </div>
       <CardContent>
-        {summary.isPending && (
+        {busy && (
           <p className="text-sm text-neutral-500">
-            Crunching your last {days} days of training, recovery and goals…
+            {submit.isPending
+              ? "Submitting…"
+              : task.data?.status === "pending"
+                ? "Queued — the coach will pick it up shortly…"
+                : "Analyzing your training, recovery and goals… (this can take a few minutes)"}
           </p>
         )}
-        {summary.isError && (
-          <p className="text-sm text-red-400">
-            {summary.error instanceof Error ? summary.error.message : "failed to generate summary"}
-          </p>
+        {error && (
+          <p className="text-sm text-red-400">{error}</p>
         )}
-        {summary.data && (
+        {content && (
           <div className="prose prose-invert prose-sm max-w-none prose-p:my-2 prose-strong:text-neutral-100">
-            <ReactMarkdown>{summary.data.content}</ReactMarkdown>
+            <ReactMarkdown>{content}</ReactMarkdown>
           </div>
         )}
-        {!summary.data && !summary.isPending && !summary.isError && (
+        {!content && !busy && !error && (
           <p className="text-sm text-neutral-500">
             Pick a period and hit Generate — the coach reviews your last {days} days.
           </p>

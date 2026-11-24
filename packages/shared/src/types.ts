@@ -293,3 +293,16 @@ export type DashboardSummary = {
   days: number;
   generatedAt: string;
 };
+
+export type SummaryTaskStatus = "pending" | "running" | "done" | "failed";
+
+export type SummaryTask = {
+  id: string;
+  athleteId: string;
+  days: number;
+  status: SummaryTaskStatus;
+  content?: string;
+  error?: string;
+  createdAt: string;
+  completedAt?: string;
+};

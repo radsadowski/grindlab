@@ -405,8 +405,29 @@ const docTemplate = `{
             }
         },
         "/dashboard/summary": {
+            "get": {
+                "description": "Recent summary tasks, newest first — a history of generated reports.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "dashboard"
+                ],
+                "summary": "List summary tasks",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/entities.SummaryTask"
+                            }
+                        }
+                    }
+                }
+            },
             "post": {
-                "description": "On-demand AI summary of the last N days: goals, plan compliance, activities and health stats mixed into an honest verdict-style report (markdown).",
+                "description": "Creates an asynchronous summary task (202): a background worker generates the report and stores it; poll the task by ID until its status is done or failed.",
                 "consumes": [
                     "application/json"
                 ],
@@ -416,7 +437,7 @@ const docTemplate = `{
                 "tags": [
                     "dashboard"
                 ],
-                "summary": "Generate a training summary",
+                "summary": "Submit a training summary task",
                 "parameters": [
                     {
                         "description": "{days: 7}",
@@ -429,10 +450,45 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/entities.SummaryTask"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/summary/{id}": {
+            "get": {
+                "description": "Poll a summary task: status pending/running while the worker generates, done with content or failed with error afterwards.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "dashboard"
+                ],
+                "summary": "Get a summary task",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Task ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/coach.SummaryResult"
+                            "$ref": "#/definitions/entities.SummaryTask"
                         }
                     },
                     "400": {
@@ -441,8 +497,8 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpx.ErrorResponse"
                         }
                     },
-                    "500": {
-                        "description": "Internal Server Error",
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorResponse"
                         }
@@ -927,20 +983,6 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "coach.SummaryResult": {
-            "type": "object",
-            "properties": {
-                "content": {
-                    "type": "string"
-                },
-                "days": {
-                    "type": "integer"
-                },
-                "generatedAt": {
-                    "type": "string"
-                }
-            }
-        },
         "entities.Activity": {
             "type": "object",
             "properties": {
@@ -1450,6 +1492,50 @@ const docTemplate = `{
                 "SessionStatusCompleted",
                 "SessionStatusMissed",
                 "SessionStatusSkipped"
+            ]
+        },
+        "entities.SummaryTask": {
+            "type": "object",
+            "properties": {
+                "athleteId": {
+                    "type": "string"
+                },
+                "completedAt": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/entities.SummaryTaskStatus"
+                }
+            }
+        },
+        "entities.SummaryTaskStatus": {
+            "type": "string",
+            "enum": [
+                "pending",
+                "running",
+                "done",
+                "failed"
+            ],
+            "x-enum-varnames": [
+                "SummaryTaskPending",
+                "SummaryTaskRunning",
+                "SummaryTaskDone",
+                "SummaryTaskFailed"
             ]
         },
         "entities.SyncState": {

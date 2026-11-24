@@ -27,6 +27,7 @@ import (
 	goalsvc "github.com/radosny/vcoach/server/internal/service/goals"
 	plansvc "github.com/radosny/vcoach/server/internal/service/plans"
 	profilesvc "github.com/radosny/vcoach/server/internal/service/profile"
+	summarysvc "github.com/radosny/vcoach/server/internal/service/summary"
 	syncsvc "github.com/radosny/vcoach/server/internal/service/sync"
 )
 
@@ -42,6 +43,7 @@ type Deps struct {
 	Sync      *syncsvc.Service
 	Coach     *coachsvc.Service
 	Dashboard *dashboardsvc.Service
+	Summaries *summarysvc.Service
 }
 
 // AthleteStore resolves the current athlete. Implemented by the repository;
@@ -74,7 +76,7 @@ func NewRouter(deps Deps) http.Handler {
 		climbing.Routes(api, deps.Climbing)
 		chat.Routes(api, deps.Chat, deps.Coach)
 		syncapi.Routes(api, deps.Sync)
-		dashboard.Routes(api, deps.Dashboard, deps.Coach)
+		dashboard.Routes(api, deps.Dashboard, deps.Summaries)
 	})
 
 	return r

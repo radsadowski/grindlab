@@ -9,12 +9,12 @@ import type {
   CreateGoalInput,
   CreatePlanInput,
   DailyHealth,
-  DashboardSummary,
   Goal,
   GoalProgress,
   HealthStatus,
   Plan,
   PlanWithSessions,
+  SummaryTask,
   SyncResult,
   SyncStatus,
   UpdateAthleteInput,
@@ -148,9 +148,17 @@ export function getActivities(days = 30): Promise<Activity[]> {
   return apiFetch<Activity[]>(`/api/activities?days=${days}`);
 }
 
-export function generateDashboardSummary(days = 7): Promise<DashboardSummary> {
-  return apiFetch<DashboardSummary>("/api/dashboard/summary", {
+export function generateDashboardSummary(days = 7): Promise<SummaryTask> {
+  return apiFetch<SummaryTask>("/api/dashboard/summary", {
     method: "POST",
     body: JSON.stringify({ days }),
   });
+}
+
+export function getSummaryTask(id: string): Promise<SummaryTask> {
+  return apiFetch<SummaryTask>(`/api/dashboard/summary/${id}`);
+}
+
+export function listSummaryTasks(): Promise<SummaryTask[]> {
+  return apiFetch<SummaryTask[]>("/api/dashboard/summary");
 }

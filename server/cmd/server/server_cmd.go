@@ -28,6 +28,7 @@ import (
 	goalsvc "github.com/radosny/vcoach/server/internal/service/goals"
 	plansvc "github.com/radosny/vcoach/server/internal/service/plans"
 	profilesvc "github.com/radosny/vcoach/server/internal/service/profile"
+	summarysvc "github.com/radosny/vcoach/server/internal/service/summary"
 	syncsvc "github.com/radosny/vcoach/server/internal/service/sync"
 )
 
@@ -37,7 +38,7 @@ func run(ctx context.Context) error {
 		return err
 	}
 
-	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
 	if err := migrateDB(cfg.DatabaseURL); err != nil {
 		return fmt.Errorf("migrate database: %w", err)
@@ -76,6 +77,9 @@ func run(ctx context.Context) error {
 		Profile:  profileService,
 	})
 
+	summaryService := summarysvc.New(repo, coachService, log)
+	go summaryService.Run(ctx)
+
 	handler := server.NewRouter(server.Deps{
 		Log:       log,
 		Athletes:  repo,
@@ -87,6 +91,7 @@ func run(ctx context.Context) error {
 		Sync:      syncService,
 		Coach:     coachService,
 		Dashboard: dashboardsvc.New(repo),
+		Summaries: summaryService,
 	})
 
 	httpSrv := &http.Server{
