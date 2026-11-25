@@ -303,6 +303,8 @@ export type SummaryTask = {
   status: SummaryTaskStatus;
   content?: string;
   error?: string;
+  attempts: number;
+  nextAttemptAt?: string;
   createdAt: string;
   completedAt?: string;
 };

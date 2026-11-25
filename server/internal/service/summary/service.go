@@ -23,7 +23,14 @@ import (
 const PollInterval = 2 * time.Second
 
 // MaxTaskDuration caps one task's LLM generation.
-const MaxTaskDuration = 6 * time.Minute
+const MaxTaskDuration = 12 * time.Minute
+
+// Retry backoff: exponential from RetryBaseDelay, capped at RetryMaxDelay.
+// A failed task is re-attempted until it succeeds.
+const (
+	RetryBaseDelay = 30 * time.Second
+	RetryMaxDelay  = 30 * time.Minute
+)
 
 // Service implements the summary task lifecycle.
 type Service struct {
@@ -38,16 +45,26 @@ func New(repo *repository.Repository, coachService *coach.Service, log *slog.Log
 }
 
 // Submit creates a pending summary task and returns it; the worker picks it
-// up asynchronously.
+// up asynchronously. At most one task is in flight per athlete: submitting
+// while a task is pending or running returns that task instead of creating
+// a duplicate.
 func (s *Service) Submit(ctx context.Context, athleteID uuid.UUID, days int) (entities.SummaryTask, error) {
 	if days < 1 || days > coach.MaxSummaryDays {
 		return entities.SummaryTask{}, domainerrors.NewValidationError("days must be between 1 and %d, got %d", coach.MaxSummaryDays, days)
 	}
 
+	// One in-flight task per athlete: return the existing one, if any.
+	if existing, err := s.inFlight(ctx, athleteID); err != nil {
+		return entities.SummaryTask{}, err
+	} else if existing != nil {
+		s.log.Info("summary task already in flight", "taskId", existing.ID, "days", existing.Days, "status", existing.Status)
+		return *existing, nil
+	}
+
 	const q = `
 		INSERT INTO summary_tasks (athlete_id, days)
 		VALUES ($1, $2)
-		RETURNING id, athlete_id, days, status, content, error, created_at, completed_at`
+		RETURNING id, athlete_id, days, status, content, error, attempts, next_attempt_at, created_at, completed_at`
 
 	var task entities.SummaryTask
 	if err := s.repo.DB().GetContext(ctx, &task, q, athleteID, days); err != nil {
@@ -57,9 +74,28 @@ func (s *Service) Submit(ctx context.Context, athleteID uuid.UUID, days int) (en
 	return task, nil
 }
 
+// inFlight returns the athlete's pending or running task, or nil.
+func (s *Service) inFlight(ctx context.Context, athleteID uuid.UUID) (*entities.SummaryTask, error) {
+	const q = `SELECT id, athlete_id, days, status, content, error, attempts, next_attempt_at, created_at, completed_at
+		FROM summary_tasks
+		WHERE athlete_id = $1 AND status IN ('pending', 'running', 'failed')
+		ORDER BY created_at
+		LIMIT 1`
+
+	var task entities.SummaryTask
+	err := s.repo.DB().GetContext(ctx, &task, q, athleteID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find in-flight summary task: %w", err)
+	}
+	return &task, nil
+}
+
 // Get returns one task scoped to the athlete.
 func (s *Service) Get(ctx context.Context, athleteID, taskID uuid.UUID) (entities.SummaryTask, error) {
-	const q = `SELECT id, athlete_id, days, status, content, error, created_at, completed_at
+	const q = `SELECT id, athlete_id, days, status, content, error, attempts, next_attempt_at, created_at, completed_at
 		FROM summary_tasks WHERE athlete_id = $1 AND id = $2`
 
 	var task entities.SummaryTask
@@ -74,7 +110,7 @@ func (s *Service) Get(ctx context.Context, athleteID, taskID uuid.UUID) (entitie
 
 // List returns the athlete's summary tasks, newest first.
 func (s *Service) List(ctx context.Context, athleteID uuid.UUID) ([]entities.SummaryTask, error) {
-	const q = `SELECT id, athlete_id, days, status, content, error, created_at, completed_at
+	const q = `SELECT id, athlete_id, days, status, content, error, attempts, next_attempt_at, created_at, completed_at
 		FROM summary_tasks WHERE athlete_id = $1 ORDER BY created_at DESC LIMIT 50`
 
 	var tasks []entities.SummaryTask
@@ -130,7 +166,7 @@ func (s *Service) ProcessOnce(ctx context.Context) {
 	summary, err := s.coach.GenerateSummary(taskCtx, task.AthleteID, task.Days)
 	if err != nil {
 		s.log.Warn("summary task generation failed", "taskId", task.ID, "days", task.Days, "error", err, "duration", time.Since(started).Round(time.Second))
-		s.failTask(ctx, task.ID, err)
+		s.failTask(ctx, task, err)
 		return
 	}
 	s.log.Info("summary task completed", "taskId", task.ID, "days", task.Days, "duration", time.Since(started).Round(time.Second))
@@ -140,13 +176,15 @@ func (s *Service) ProcessOnce(ctx context.Context) {
 // claimNext atomically moves the oldest pending task to "running".
 func (s *Service) claimNext(ctx context.Context) (*entities.SummaryTask, error) {
 	const q = `
-		UPDATE summary_tasks SET status = 'running'
+		UPDATE summary_tasks SET status = 'running', next_attempt_at = NULL
 		WHERE id = (
-			SELECT id FROM summary_tasks WHERE status = 'pending'
+			SELECT id FROM summary_tasks
+			WHERE status IN ('pending', 'failed')
+			  AND (next_attempt_at IS NULL OR next_attempt_at <= now())
 			ORDER BY created_at LIMIT 1
 			FOR UPDATE SKIP LOCKED
 		)
-		RETURNING id, athlete_id, days, status, content, error, created_at, completed_at`
+		RETURNING id, athlete_id, days, status, content, error, attempts, next_attempt_at, created_at, completed_at`
 
 	var task entities.SummaryTask
 	err := s.repo.DB().GetContext(ctx, &task, q)
@@ -166,12 +204,34 @@ func (s *Service) completeTask(ctx context.Context, taskID uuid.UUID, content st
 	}
 }
 
-func (s *Service) failTask(ctx context.Context, taskID uuid.UUID, taskErr error) {
-	s.log.Warn("summary task failed", "taskId", taskID, "error", taskErr)
-	const q = `UPDATE summary_tasks SET status = 'failed', error = $2, completed_at = now() WHERE id = $1`
-	if _, err := s.repo.DB().ExecContext(ctx, q, taskID, taskErr.Error()); err != nil {
-		s.log.Error("fail summary task", "taskId", taskID, "error", err)
+// failTask records the failure and schedules the next attempt with
+// exponential backoff — failed tasks retry until they succeed.
+func (s *Service) failTask(ctx context.Context, task entities.SummaryTask, taskErr error) {
+	nextAttempt := time.Now().Add(retryDelay(task.Attempts + 1))
+	s.log.Warn("summary task failed, retry scheduled",
+		"taskId", task.ID, "attempt", task.Attempts+1,
+		"nextAttemptIn", time.Until(nextAttempt).Round(time.Second),
+		"error", taskErr)
+
+	const q = `UPDATE summary_tasks
+		SET status = 'failed', error = $2, attempts = attempts + 1, next_attempt_at = $3
+		WHERE id = $1`
+	if _, err := s.repo.DB().ExecContext(ctx, q, task.ID, taskErr.Error(), nextAttempt); err != nil {
+		s.log.Error("schedule summary task retry", "taskId", task.ID, "error", err)
 	}
+}
+
+// retryDelay returns the wait before attempt N: 30s, 1m, 2m, 4m ... capped
+// at 30 minutes.
+func retryDelay(attempt int) time.Duration {
+	delay := RetryBaseDelay
+	for i := 1; i < attempt; i++ {
+		delay *= 2
+		if delay >= RetryMaxDelay {
+			return RetryMaxDelay
+		}
+	}
+	return delay
 }
 
 // RequeueStale returns tasks stuck in "running" (from a crashed process) to

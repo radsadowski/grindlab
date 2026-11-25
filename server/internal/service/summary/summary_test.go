@@ -74,7 +74,7 @@ func TestService(t *testing.T) {
 		r.NotNil(stored.CompletedAt)
 	})
 
-	t.Run("worker failure marks the task failed with the error", func(t *testing.T) {
+	t.Run("worker failure schedules a retry and succeeds on the next attempt", func(t *testing.T) {
 		r := require.New(t)
 
 		// given
@@ -84,20 +84,67 @@ func TestService(t *testing.T) {
 		athleteID, err := repo.GetOrCreateDefaultAthlete(ctx)
 		r.NoError(err)
 
-		llm.EXPECT().Complete(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, context.DeadlineExceeded)
+		gomock.InOrder(
+			llm.EXPECT().Complete(gomock.Any(), gomock.Any(), gomock.Any()).
+				Return(nil, context.DeadlineExceeded),
+			llm.EXPECT().Complete(gomock.Any(), gomock.Any(), gomock.Any()).
+				Return(&coach.CompletionResult{Content: "**Verdict**: On track."}, nil),
+		)
 
 		task, err := svc.Submit(ctx, athleteID, 30)
 		r.NoError(err)
 
-		// when
+		// when: first attempt fails
 		svc.ProcessOnce(ctx)
 
-		// then
+		// then: failed with a scheduled retry, not a completed task
 		stored, err := svc.Get(ctx, athleteID, task.ID)
 		r.NoError(err)
 		r.Equal(entities.SummaryTaskFailed, stored.Status)
+		r.Equal(1, stored.Attempts)
 		r.NotNil(stored.Error)
+		r.NotNil(stored.NextAttemptAt)
+		r.Nil(stored.CompletedAt)
+
+		// when: the backoff becomes due and the worker runs again
+		_, err = repo.DB().ExecContext(ctx,
+			`UPDATE summary_tasks SET next_attempt_at = now() - interval '1 second' WHERE id = $1`, task.ID)
+		r.NoError(err)
+		svc.ProcessOnce(ctx)
+
+		// then: second attempt succeeds (attempts counts failures, so 1)
+		stored, err = svc.Get(ctx, athleteID, task.ID)
+		r.NoError(err)
+		r.Equal(entities.SummaryTaskDone, stored.Status)
+		r.Equal(1, stored.Attempts)
+		r.Contains(*stored.Content, "On track")
+	})
+
+	t.Run("a task with future backoff is not claimable", func(t *testing.T) {
+		r := require.New(t)
+
+		// given: a failed task whose retry is scheduled in the future
+		ctrl := gomock.NewController(t)
+		llm := mock.NewMockLLMClient(ctrl)
+		svc, repo := newSummary(t, llm)
+		athleteID, err := repo.GetOrCreateDefaultAthlete(ctx)
+		r.NoError(err)
+
+		llm.EXPECT().Complete(gomock.Any(), gomock.Any(), gomock.Any()).
+			Return(nil, context.DeadlineExceeded).Times(1)
+
+		task, err := svc.Submit(ctx, athleteID, 7)
+		r.NoError(err)
+		svc.ProcessOnce(ctx) // fails, schedules retry ~30s out
+
+		// when: worker runs again immediately (backoff not yet due)
+		svc.ProcessOnce(ctx)
+
+		// then: the task is untouched — no extra LLM call happened
+		stored, err := svc.Get(ctx, athleteID, task.ID)
+		r.NoError(err)
+		r.Equal(entities.SummaryTaskFailed, stored.Status)
+		r.Equal(1, stored.Attempts)
 	})
 
 	t.Run("stale running tasks are requeued", func(t *testing.T) {

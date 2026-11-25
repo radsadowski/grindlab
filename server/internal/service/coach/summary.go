@@ -61,15 +61,30 @@ func (s *Service) GenerateSummary(ctx context.Context, athleteID uuid.UUID, days
 func summaryPrompt(days int) string {
 	return fmt.Sprintf(`You are vcoach, a personal athletic training coach. Generate a training summary report for the athlete covering the last %d days, based ONLY on the JSON context provided.
 
-Structure the report as markdown:
-1. Start with a one-sentence **Verdict** — one of: "On track", "Pushing too hard", "Falling behind", or "Mixed" — justified in the same sentence.
-2. **Training** — what was actually done (volume, sports mix, notable sessions) vs. what was planned (compliance).
-3. **Recovery** — sleep, HRV, resting HR and body battery: trends and red flags.
-4. **Goals** — progress towards each active goal.
-5. **Watch out for** — at most three concrete, data-grounded recommendations or warnings.
+Format the report as markdown with emojis, exactly this structure:
 
-Be honest: if recovery is deteriorating while load is high, say "pushing too hard"; if sessions are missed and volume is low, say "falling behind". Use the numbers. No fluff, no generic advice that does not follow from the data. Keep it under 300 words.
-`, days)
+## 🏃 Training Summary — last %d days
+
+**Verdict: <On track 🟢 | Mixed 🟡 | Pushing too hard 🔴 | Falling behind 🔴>** — one sentence justification grounded in the data.
+
+**📋 Key numbers**
+
+A compact markdown table of the most telling metrics for this window (e.g. sessions, km run, avg sleep, avg HRV, resting HR, body battery). Use an emoji in the header of rows or a trend arrow (📈/📉/➡️) where it helps. Only include metrics you actually have values for.
+
+### 🏋️ Training
+Bullets: what was actually done (volume, sports mix, notable sessions) vs. what was planned (compliance).
+
+### 😴 Recovery
+Bullets: sleep, HRV, resting HR and body battery — trends and red flags.
+
+### 🎯 Goals
+Bullets: progress towards each active goal.
+
+### ⚠️ Watch out for
+Numbered list: at most three concrete, data-grounded recommendations or warnings.
+
+Be honest: if recovery is deteriorating while load is high, say "Pushing too hard"; if sessions are missed and volume is low, say "Falling behind". Use the numbers. No fluff, no generic advice that does not follow from the data. Keep it under 300 words.
+`, days, days)
 }
 
 // buildSummaryContext assembles the compact JSON the LLM summarizes.

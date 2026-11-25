@@ -18,11 +18,9 @@ export function SummaryCard() {
     queryKey: ["summary-task", taskId],
     queryFn: () => getSummaryTask(taskId!),
     enabled: !!taskId,
-    // Poll while pending/running; stop once done or failed.
-    refetchInterval: (query) => {
-      const status = query.state.data?.status;
-      return status === "done" || status === "failed" ? false : POLL_INTERVAL_MS;
-    },
+    // Poll while the task is pending, running, or failed-awaiting-retry;
+    // stop only when it is done (or the task was never fetched).
+    refetchInterval: (query) => (query.state.data?.status === "done" ? false : POLL_INTERVAL_MS),
   });
 
   const submit = useMutation({
@@ -33,17 +31,27 @@ export function SummaryCard() {
     },
   });
 
-  // Reset the poll target when the query data arrives for a new task.
+  // Refresh the history once a task settles.
   useEffect(() => {
-    if (task.data?.status === "done" || task.data?.status === "failed") {
+    if (task.data?.status === "done") {
       queryClient.invalidateQueries({ queryKey: ["summary-history"] });
     }
   }, [task.data?.status, queryClient]);
 
-  const busy = submit.isPending || task.data?.status === "pending" || task.data?.status === "running";
-  const content = task.data?.status === "done" ? task.data.content : null;
-  const error =
-    task.data?.status === "failed" ? task.data.error ?? "summary generation failed" : null;
+  const status = task.data?.status;
+  const busy = submit.isPending || status === "pending" || status === "running" || status === "failed";
+  const content = status === "done" ? task.data?.content : null;
+
+  let retryNote: string | null = null;
+  if (status === "failed" && task.data) {
+    const nextIn = task.data.nextAttemptAt
+      ? Math.max(0, Math.round((new Date(task.data.nextAttemptAt).getTime() - Date.now()) / 60000))
+      : 0;
+    retryNote =
+      `Attempt ${task.data.attempts} failed — retrying automatically` +
+      (nextIn > 0 ? ` in ~${nextIn} min` : " shortly") +
+      (task.data.error ? ` (${task.data.error})` : "");
+  }
 
   return (
     <Card>
@@ -77,24 +85,22 @@ export function SummaryCard() {
         </div>
       </div>
       <CardContent>
-        {busy && (
+        {submit.isPending && <p className="text-sm text-neutral-500">Submitting…</p>}
+        {status === "pending" && (
+          <p className="text-sm text-neutral-500">Queued — the coach will pick it up shortly…</p>
+        )}
+        {status === "running" && (
           <p className="text-sm text-neutral-500">
-            {submit.isPending
-              ? "Submitting…"
-              : task.data?.status === "pending"
-                ? "Queued — the coach will pick it up shortly…"
-                : "Analyzing your training, recovery and goals… (this can take a few minutes)"}
+            🤔 Analyzing your training, recovery and goals… (this can take a few minutes)
           </p>
         )}
-        {error && (
-          <p className="text-sm text-red-400">{error}</p>
-        )}
+        {retryNote && <p className="text-sm text-amber-400">🔁 {retryNote}</p>}
         {content && (
-          <div className="prose prose-invert prose-sm max-w-none prose-p:my-2 prose-strong:text-neutral-100">
+          <div className="prose prose-invert prose-sm max-w-none prose-headings:text-neutral-100 prose-headings:font-semibold prose-th:text-neutral-300 prose-td:text-neutral-300 prose-strong:text-neutral-100 prose-em:text-neutral-300">
             <ReactMarkdown>{content}</ReactMarkdown>
           </div>
         )}
-        {!content && !busy && !error && (
+        {!content && !busy && (
           <p className="text-sm text-neutral-500">
             Pick a period and hit Generate — the coach reviews your last {days} days.
           </p>
