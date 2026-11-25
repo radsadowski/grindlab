@@ -24,19 +24,21 @@ type Activity struct {
 	CreatedAt   time.Time `db:"created_at" json:"createdAt"`
 }
 
-// DailyHealth holds one day of Garmin health metrics.
+// DailyHealth holds one day of Garmin health metrics. Nullable metrics
+// marshal as explicit null (not omitted) so JSON consumers can rely on the
+// keys being present.
 type DailyHealth struct {
 	ID          uuid.UUID `db:"id" json:"id"`
 	AthleteID   uuid.UUID `db:"athlete_id" json:"athleteId"`
 	Day         Date      `db:"day" json:"day"`
-	SleepScore  *int      `db:"sleep_score" json:"sleepScore,omitempty"`
-	SleepHours  *float64  `db:"sleep_hours" json:"sleepHours,omitempty"`
-	HRVMS       *int      `db:"hrv_ms" json:"hrvMs,omitempty"`
-	RestingHR   *int      `db:"resting_hr" json:"restingHr,omitempty"`
-	BodyBattery *int      `db:"body_battery" json:"bodyBattery,omitempty"`
-	StressAvg   *int      `db:"stress_avg" json:"stressAvg,omitempty"`
-	Steps       *int      `db:"steps" json:"steps,omitempty"`
-	WeightKg    *float64  `db:"weight_kg" json:"weightKg,omitempty"`
+	SleepScore  *int      `db:"sleep_score" json:"sleepScore"`
+	SleepHours  *float64  `db:"sleep_hours" json:"sleepHours"`
+	HRVMS       *int      `db:"hrv_ms" json:"hrvMs"`
+	RestingHR   *int      `db:"resting_hr" json:"restingHr"`
+	BodyBattery *int      `db:"body_battery" json:"bodyBattery"`
+	StressAvg   *int      `db:"stress_avg" json:"stressAvg"`
+	Steps       *int      `db:"steps" json:"steps"`
+	WeightKg    *float64  `db:"weight_kg" json:"weightKg"`
 	Raw         []byte    `db:"raw" json:"-"`
 	CreatedAt   time.Time `db:"created_at" json:"createdAt"`
 }

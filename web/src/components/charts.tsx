@@ -13,7 +13,10 @@ export function MetricChart({
   color = "rgb(52 211 153)",
   height = 72,
 }: MetricChartProps) {
-  const points = data.filter((point) => point.value !== null) as { date: string; value: number }[];
+  const points = data.filter(
+    (point): point is { date: string; value: number } =>
+      point.value != null && !Number.isNaN(point.value),
+  );
   if (points.length < 2) {
     return (
       <div className="flex h-[72px] items-center justify-center text-xs text-neutral-600">
@@ -72,7 +75,9 @@ export function BarChart({
   color = "rgb(52 211 153)",
   height = 72,
 }: BarChartProps) {
-  const points = data.filter((point) => point.value !== null) as { label: string; value: number }[];
+  const points = data.filter((point): point is { label: string; value: number } =>
+    point.value != null && !Number.isNaN(point.value),
+  );
   if (points.length === 0) {
     return (
       <div className="flex h-[72px] items-center justify-center text-xs text-neutral-600">
