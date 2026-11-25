@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
-import { generateDashboardSummary, getSummaryTask } from "@vcoach/shared";
+import { generateDashboardSummary, getSummaryTask, listSummaryTasks } from "@vcoach/shared";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "../../components/ui/card";
 import { cn } from "../../lib/utils";
@@ -22,6 +22,17 @@ export function SummaryCard() {
     // stop only when it is done (or the task was never fetched).
     refetchInterval: (query) => (query.state.data?.status === "done" ? false : POLL_INTERVAL_MS),
   });
+
+  // Load the most recent completed summary on mount so the dashboard
+  // always shows the latest report instead of an empty state.
+  const history = useQuery({ queryKey: ["summary-history"], queryFn: listSummaryTasks });
+  useEffect(() => {
+    if (taskId || !history.data) return;
+    const latestDone = history.data.find((entry) => entry.status === "done");
+    if (latestDone) {
+      setTaskId(latestDone.id);
+    }
+  }, [history.data, taskId]);
 
   const submit = useMutation({
     mutationFn: () => generateDashboardSummary(days),
@@ -96,9 +107,22 @@ export function SummaryCard() {
         )}
         {retryNote && <p className="text-sm text-amber-400">🔁 {retryNote}</p>}
         {content && (
-          <div className="prose prose-invert prose-sm max-w-none prose-headings:text-neutral-100 prose-headings:font-semibold prose-th:text-neutral-300 prose-td:text-neutral-300 prose-strong:text-neutral-100 prose-em:text-neutral-300">
-            <ReactMarkdown>{content}</ReactMarkdown>
-          </div>
+          <>
+            {status === "done" && task.data?.completedAt && !busy && (
+              <p className="mb-2 text-xs text-neutral-500">
+                📅 Last {task.data.days} days · generated{" "}
+                {new Date(task.data.completedAt).toLocaleString("en-GB", {
+                  day: "2-digit",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </p>
+            )}
+            <div className="prose prose-invert prose-sm max-w-none prose-headings:text-neutral-100 prose-headings:font-semibold prose-th:text-neutral-300 prose-td:text-neutral-300 prose-strong:text-neutral-100 prose-em:text-neutral-300">
+              <ReactMarkdown>{content}</ReactMarkdown>
+            </div>
+          </>
         )}
         {!content && !busy && (
           <p className="text-sm text-neutral-500">
