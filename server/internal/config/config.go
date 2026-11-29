@@ -23,6 +23,7 @@ type Config struct {
 	SyncInterval           time.Duration `envconfig:"-"`
 	SyncIntervalMinutes    int           `envconfig:"SYNC_INTERVAL_MIN" default:"60"`
 	CognitoUserPoolID      string        `envconfig:"COGNITO_USER_POOL_ID"`
+	AWSRegion              string        `envconfig:"AWS_REGION"`
 	CognitoClientID        string        `envconfig:"COGNITO_CLIENT_ID"`
 	CognitoDomain          string        `envconfig:"COGNITO_DOMAIN"`
 	GarminClientID         string        `envconfig:"GARMIN_CLIENT_ID"`
@@ -91,6 +92,9 @@ func validateProduction(cfg Config) error {
 		}
 	}
 
+	if cfg.AWSRegion == "" {
+		return fmt.Errorf("config: AWS_REGION is required in production")
+	}
 	if cfg.GarminWebhookSecret == "" {
 		return fmt.Errorf("config: GARMIN_WEBHOOK_SECRET is required in production")
 	}

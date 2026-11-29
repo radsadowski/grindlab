@@ -16,6 +16,12 @@ func TestProductionRequirements(t *testing.T) {
 		"all production requirements are accepted": {
 			mutate: func(env map[string]string) {},
 		},
+		"AWS region is required": {
+			mutate: func(env map[string]string) {
+				delete(env, "AWS_REGION")
+			},
+			wantErrPart: "AWS_REGION",
+		},
 		"Cognito user pool is required": {
 			mutate: func(env map[string]string) {
 				delete(env, "COGNITO_USER_POOL_ID")
@@ -72,6 +78,7 @@ func TestProductionRequirements(t *testing.T) {
 			if test.wantErrPart == "" {
 				r.NoError(err)
 				r.Equal("production", cfg.Environment)
+				r.Equal("eu-central-1", cfg.AWSRegion)
 				r.Equal("pool-id", cfg.CognitoUserPoolID)
 				r.Equal("client-id", cfg.CognitoClientID)
 				r.Equal("garmin-client", cfg.GarminClientID)
@@ -87,6 +94,7 @@ func productionEnv() map[string]string {
 	return map[string]string{
 		"ENVIRONMENT":               "production",
 		"DATABASE_URL":              "postgres://localhost/grindlab",
+		"AWS_REGION":                "eu-central-1",
 		"COGNITO_USER_POOL_ID":      "pool-id",
 		"COGNITO_CLIENT_ID":         "client-id",
 		"COGNITO_DOMAIN":            "https://login.grindlab.pro",

@@ -13,6 +13,8 @@ import (
 	"github.com/google/uuid"
 	httpSwagger "github.com/swaggo/http-swagger"
 
+	"github.com/radosny/vcoach/server/internal/entities"
+	"github.com/radosny/vcoach/server/internal/server/auth"
 	"github.com/radosny/vcoach/server/internal/server/chat"
 	"github.com/radosny/vcoach/server/internal/server/climbing"
 	"github.com/radosny/vcoach/server/internal/server/dashboard"
@@ -33,17 +35,23 @@ import (
 
 // Deps carries the router's collaborators.
 type Deps struct {
-	Log       *slog.Logger
-	Athletes  AthleteStore
-	Profile   *profilesvc.Service
-	Goals     *goalsvc.Service
-	Plans     *plansvc.Service
-	Climbing  *climbingsvc.Service
-	Chat      *chatsvc.Service
-	Sync      *syncsvc.Service
-	Coach     *coachsvc.Service
-	Dashboard *dashboardsvc.Service
-	Summaries *summarysvc.Service
+	Log          *slog.Logger
+	Athletes     AthleteStore
+	Profile      *profilesvc.Service
+	Goals        *goalsvc.Service
+	Plans        *plansvc.Service
+	Climbing     *climbingsvc.Service
+	Chat         *chatsvc.Service
+	Sync         *syncsvc.Service
+	Coach        *coachsvc.Service
+	Dashboard    *dashboardsvc.Service
+	Summaries    *summarysvc.Service
+	Auth         Authenticator
+	Entitlements auth.AccountAccess
+}
+
+type Authenticator interface {
+	Authenticate(ctx context.Context, rawToken string) (entities.Account, error)
 }
 
 // AthleteStore resolves the current athlete. Implemented by the repository;
@@ -67,16 +75,27 @@ func NewRouter(deps Deps) http.Handler {
 	))
 
 	r.Route("/api", func(api chi.Router) {
-		api.Use(deps.resolveAthlete)
-		api.Get("/ping", handlePing)
-
-		profile.Routes(api, deps.Profile)
-		goals.Routes(api, deps.Goals)
-		plans.Routes(api, deps.Plans)
-		climbing.Routes(api, deps.Climbing)
-		chat.Routes(api, deps.Chat, deps.Coach)
-		syncapi.Routes(api, deps.Sync)
-		dashboard.Routes(api, deps.Dashboard, deps.Summaries)
+		if deps.Auth != nil {
+			api.Use(auth.Middleware(deps.Auth))
+		} else {
+			// Explicit local development fallback. Production configures Auth and
+			// therefore never derives identity from the personal default athlete.
+			api.Use(deps.resolveAthlete)
+		}
+		api.Get("/auth/session", auth.Session(deps.Entitlements))
+		api.Group(func(protected chi.Router) {
+			if deps.Entitlements != nil {
+				protected.Use(auth.CoachingMiddleware(deps.Entitlements))
+			}
+			protected.Get("/ping", handlePing)
+			profile.Routes(protected, deps.Profile)
+			goals.Routes(protected, deps.Goals)
+			plans.Routes(protected, deps.Plans)
+			climbing.Routes(protected, deps.Climbing)
+			chat.Routes(protected, deps.Chat, deps.Coach)
+			syncapi.Routes(protected, deps.Sync)
+			dashboard.Routes(protected, deps.Dashboard, deps.Summaries)
+		})
 	})
 
 	return r

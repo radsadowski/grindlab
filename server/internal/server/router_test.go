@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -9,10 +10,13 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
+	"github.com/radosny/vcoach/server/internal/entities"
 	"github.com/radosny/vcoach/server/internal/repository"
 	"github.com/radosny/vcoach/server/internal/server"
+	serverauth "github.com/radosny/vcoach/server/internal/server/auth"
 	chatsvc "github.com/radosny/vcoach/server/internal/service/chat"
 	climbingsvc "github.com/radosny/vcoach/server/internal/service/climbing"
 	goalsvc "github.com/radosny/vcoach/server/internal/service/goals"
@@ -42,6 +46,36 @@ func newTestServer(t *testing.T) *httptest.Server {
 		Chat:     chatsvc.New(repo),
 	})
 	return httptest.NewServer(handler)
+}
+
+func TestAuthenticatedModeNeverUsesDefaultAthlete(t *testing.T) {
+	t.Parallel()
+	athletes := &trackingAthleteStore{}
+	handler := server.NewRouter(server.Deps{
+		Log:      slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Athletes: athletes,
+		Auth:     stubAuthenticator{},
+	})
+	ts := httptest.NewServer(handler)
+	defer ts.Close()
+
+	resp := doRequest(t, ts, http.MethodGet, "/api/goals", nil)
+
+	require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+	require.False(t, athletes.called, "authenticated mode must not resolve the personal athlete")
+}
+
+type trackingAthleteStore struct{ called bool }
+
+func (s *trackingAthleteStore) GetOrCreateDefaultAthlete(context.Context) (uuid.UUID, error) {
+	s.called = true
+	return uuid.Nil, nil
+}
+
+type stubAuthenticator struct{}
+
+func (stubAuthenticator) Authenticate(context.Context, string) (entities.Account, error) {
+	return entities.Account{}, serverauth.ErrUnauthorized
 }
 
 func TestAPI(t *testing.T) {

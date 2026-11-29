@@ -21,6 +21,7 @@ func TestConfigFieldsUseEnvconfigMappings(t *testing.T) {
 		"GarminAPIKey":           "",
 		"SyncIntervalMinutes":    "60",
 		"CognitoUserPoolID":      "",
+		"AWSRegion":              "",
 		"CognitoClientID":        "",
 		"CognitoDomain":          "",
 		"GarminClientID":         "",

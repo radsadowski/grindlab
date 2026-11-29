@@ -20,6 +20,8 @@ import (
 	"github.com/radosny/vcoach/server/internal/config"
 	"github.com/radosny/vcoach/server/internal/repository"
 	"github.com/radosny/vcoach/server/internal/server"
+	"github.com/radosny/vcoach/server/internal/server/auth"
+	"github.com/radosny/vcoach/server/internal/service/account"
 	chatsvc "github.com/radosny/vcoach/server/internal/service/chat"
 	climbingsvc "github.com/radosny/vcoach/server/internal/service/climbing"
 	"github.com/radosny/vcoach/server/internal/service/coach"
@@ -54,16 +56,29 @@ func run(ctx context.Context) error {
 	db.SetConnMaxLifetime(time.Hour)
 
 	repo := repository.New(db)
+	var authenticator auth.Authenticator
+	var entitlements auth.AccountAccess
+	if cfg.Environment == "production" {
+		accounts := account.New(repo, time.Now)
+		configured, err := auth.NewConfiguredCognitoAuthenticator(ctx, cfg, accounts)
+		if err != nil {
+			return fmt.Errorf("configure cognito authentication: %w", err)
+		}
+		authenticator = configured
+		entitlements = accounts
+	}
 	garminClient := garmin.NewHTTPClient(cfg.GarminAPIKey)
 	syncService := syncsvc.New(repo, garminClient, log)
 
-	// Resolve the default athlete up front so the scheduler has an ID; this
-	// also creates the athlete row on first boot.
-	athleteID, err := repo.GetOrCreateDefaultAthlete(ctx)
-	if err != nil {
-		return fmt.Errorf("resolve default athlete: %w", err)
+	// The personal default athlete and its scheduler are local-only scaffolding.
+	// Production athletes are created from verified Cognito identities instead.
+	if cfg.Environment != "production" {
+		athleteID, err := repo.GetOrCreateDefaultAthlete(ctx)
+		if err != nil {
+			return fmt.Errorf("resolve default athlete: %w", err)
+		}
+		go syncService.Run(ctx, athleteID, cfg.SyncInterval)
 	}
-	go syncService.Run(ctx, athleteID, cfg.SyncInterval)
 
 	llm := coach.NewOpenAICompatibleClient(cfg.LLMBaseURL, cfg.LLMAPIKey, cfg.LLMModel)
 	profileService := profilesvc.New(repo, log)
@@ -81,17 +96,19 @@ func run(ctx context.Context) error {
 	go summaryService.Run(ctx)
 
 	handler := server.NewRouter(server.Deps{
-		Log:       log,
-		Athletes:  repo,
-		Profile:   profileService,
-		Goals:     goalsvc.New(repo),
-		Plans:     plansvc.New(repo),
-		Climbing:  climbingsvc.New(repo),
-		Chat:      chatsvc.New(repo),
-		Sync:      syncService,
-		Coach:     coachService,
-		Dashboard: dashboardsvc.New(repo),
-		Summaries: summaryService,
+		Log:          log,
+		Athletes:     repo,
+		Profile:      profileService,
+		Goals:        goalsvc.New(repo),
+		Plans:        plansvc.New(repo),
+		Climbing:     climbingsvc.New(repo),
+		Chat:         chatsvc.New(repo),
+		Sync:         syncService,
+		Coach:        coachService,
+		Dashboard:    dashboardsvc.New(repo),
+		Summaries:    summaryService,
+		Auth:         authenticator,
+		Entitlements: entitlements,
 	})
 
 	httpSrv := &http.Server{
