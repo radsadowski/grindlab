@@ -29,9 +29,21 @@ variable "cognito_domain" {
 }
 
 variable "development_callback_urls" {
-  description = "Local-development OAuth callback URLs, never production URLs"
+  description = "Local-development provider OAuth callback URLs, never production URLs"
   type        = list(string)
   default     = ["http://localhost:5173/oauth/callback"]
+}
+
+variable "development_spa_callback_urls" {
+  description = "Local Cognito Managed Login callbacks for the SPA"
+  type        = list(string)
+  default     = ["http://localhost:5173/auth/callback"]
+}
+
+variable "development_spa_logout_urls" {
+  description = "Local Cognito logout destinations for the SPA"
+  type        = list(string)
+  default     = ["http://localhost:5173/login"]
 }
 
 variable "terraform_state_bucket" {

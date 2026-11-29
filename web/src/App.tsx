@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { AccessNotice, SessionPanel } from "./auth/SessionStatus";
 import { Icon, type IconName } from "./components/ui/icons";
 import { SyncPanel } from "./features/sync/SyncPanel";
 import { cn } from "./lib/utils";
@@ -22,6 +23,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   );
 
 export default function App() {
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -73,6 +75,7 @@ export default function App() {
         </nav>
 
         <div className="mt-auto px-4 pb-5 pt-8">
+          <SessionPanel />
           <p className="mx-2 mb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#789584]">Your data. Your coach.</p>
           <SyncPanel />
         </div>
@@ -109,13 +112,15 @@ export default function App() {
                 ))}
               </nav>
               <div className="mx-auto mt-4 max-w-lg border-t border-white/10 pt-4">
+                <SessionPanel />
                 <SyncPanel />
               </div>
             </div>
           ) : null}
         </header>
 
-        <main id="main-content" className="min-w-0">
+        <AccessNotice />
+        <main id="main-content" key={location.pathname} className="reveal min-w-0">
           <Outlet />
         </main>
       </div>

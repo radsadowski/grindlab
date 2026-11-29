@@ -1,6 +1,8 @@
+import { authorizedHeaders, notifyUnauthorized } from "./auth";
 import type {
   Activity,
   Athlete,
+  AuthSession,
   AthleteWithDerived,
   ChatMessage,
   ChatSession,
@@ -32,19 +34,34 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+async function apiRequest(path: string, init?: RequestInit): Promise<Response> {
+  const headers = authorizedHeaders(init?.headers);
+  if (!headers.has("content-type")) headers.set("content-type", "application/json");
   const res = await fetch(path, {
     ...init,
-    headers: { "content-type": "application/json", ...init?.headers },
+    headers,
   });
   if (!res.ok) {
+    if (res.status === 401) notifyUnauthorized();
     throw new ApiError(res.status, await res.text());
   }
-  return (await res.json()) as T;
+  return res;
+}
+
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await (await apiRequest(path, init)).json()) as T;
+}
+
+export async function apiFetchVoid(path: string, init?: RequestInit): Promise<void> {
+  await apiRequest(path, init);
 }
 
 export function getHealth(): Promise<HealthStatus> {
   return apiFetch<HealthStatus>("/healthz");
+}
+
+export function getAuthSession(): Promise<AuthSession> {
+  return apiFetch<AuthSession>("/api/auth/session");
 }
 
 export function getProfile(): Promise<AthleteWithDerived> {
@@ -68,10 +85,7 @@ export function updateGoal(id: string, input: UpdateGoalInput): Promise<Goal> {
 }
 
 export async function deleteGoal(id: string): Promise<void> {
-  const res = await fetch(`/api/goals/${id}`, { method: "DELETE" });
-  if (!res.ok) {
-    throw new ApiError(res.status, await res.text());
-  }
+  await apiFetchVoid(`/api/goals/${id}`, { method: "DELETE" });
 }
 
 export function getGoalProgress(id: string): Promise<GoalProgress> {
@@ -91,10 +105,7 @@ export function createPlan(input: CreatePlanInput): Promise<PlanWithSessions> {
 }
 
 export async function archivePlan(id: string): Promise<void> {
-  const res = await fetch(`/api/plans/${id}`, { method: "DELETE" });
-  if (!res.ok) {
-    throw new ApiError(res.status, await res.text());
-  }
+  await apiFetchVoid(`/api/plans/${id}`, { method: "DELETE" });
 }
 
 export function listClimbingSessions(from?: string, to?: string): Promise<ClimbingSession[]> {
@@ -114,10 +125,7 @@ export function updateClimbingSession(id: string, input: UpdateClimbingSessionIn
 }
 
 export async function deleteClimbingSession(id: string): Promise<void> {
-  const res = await fetch(`/api/climbing-sessions/${id}`, { method: "DELETE" });
-  if (!res.ok) {
-    throw new ApiError(res.status, await res.text());
-  }
+  await apiFetchVoid(`/api/climbing-sessions/${id}`, { method: "DELETE" });
 }
 
 export function listChatSessions(): Promise<ChatSession[]> {

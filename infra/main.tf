@@ -33,6 +33,9 @@ locals {
   function_name = "grindlab-api"
   region        = var.aws_region
   callback_urls = concat(["https://${var.api_domain}/oauth/callback"], var.development_callback_urls)
+
+  spa_callback_urls = concat(["https://${var.app_domain}/auth/callback"], var.development_spa_callback_urls)
+  spa_logout_urls   = concat(["https://${var.app_domain}/login"], var.development_spa_logout_urls)
 }
 
 resource "aws_acm_certificate" "api" {

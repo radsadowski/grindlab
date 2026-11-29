@@ -1,3 +1,6 @@
+import { ApiError } from "./client";
+import { authorizedHeaders, notifyUnauthorized } from "./auth";
+
 export type ChatStreamEvent =
   | { event: "delta"; delta: string }
   | { event: "done"; messageId: string }
@@ -15,11 +18,15 @@ export async function streamChatMessage(
 ): Promise<string> {
   const res = await fetch(`/api/chat-sessions/${sessionId}/messages`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: authorizedHeaders({ "content-type": "application/json" }),
     body: JSON.stringify({ content }),
   });
-  if (!res.ok || !res.body) {
-    throw new Error(`chat request failed: ${res.status}`);
+  if (!res.ok) {
+    if (res.status === 401) notifyUnauthorized();
+    throw new ApiError(res.status, await res.text());
+  }
+  if (!res.body) {
+    throw new Error("chat response did not include a stream");
   }
 
   const reader = res.body.getReader();

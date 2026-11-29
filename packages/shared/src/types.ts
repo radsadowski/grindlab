@@ -2,6 +2,21 @@ export type HealthStatus = {
   status: string;
 };
 
+export type Entitlement =
+  | "trialing"
+  | "active"
+  | "past_due"
+  | "grace"
+  | "expired"
+  | "suspended";
+
+export type AuthSession = {
+  athleteId: string;
+  entitlement: Entitlement;
+  locale: "en" | "pl";
+  trialEndsAt: string;
+};
+
 export type Sex = "male" | "female" | "other";
 export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
 

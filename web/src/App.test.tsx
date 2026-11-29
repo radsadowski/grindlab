@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -19,19 +20,21 @@ const destinations = [
 
 function renderApp(initialEntry = "/") {
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <Routes>
-        <Route path="/" element={<App />}>
-          {destinations.map(({ path, label }) =>
-            path === "/" ? (
-              <Route key={path} index element={<div>Dashboard page</div>} />
-            ) : (
-              <Route key={path} path={path.slice(1)} element={<div>{label} page</div>} />
-            ),
-          )}
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Routes>
+          <Route path="/" element={<App />}>
+            {destinations.map(({ path, label }) =>
+              path === "/" ? (
+                <Route key={path} index element={<div>Dashboard page</div>} />
+              ) : (
+                <Route key={path} path={path.slice(1)} element={<div>{label} page</div>} />
+              ),
+            )}
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
