@@ -24,7 +24,8 @@ func New(repo *repository.Repository) *Service {
 	return &Service{repo: repo}
 }
 
-// CreateSession starts a new chat session with an optional title.
+// CreateSession returns the athlete's canonical chat, creating it with an
+// optional title when no chat exists yet.
 func (s *Service) CreateSession(ctx context.Context, athleteID uuid.UUID, title string) (entities.ChatSession, error) {
 	if title == "" {
 		title = "New chat"
@@ -35,7 +36,7 @@ func (s *Service) CreateSession(ctx context.Context, athleteID uuid.UUID, title 
 	return s.repo.CreateChatSession(ctx, athleteID, title)
 }
 
-// ListSessions returns the athlete's chat sessions, newest first.
+// ListSessions returns the athlete's canonical chat as a one-element list.
 func (s *Service) ListSessions(ctx context.Context, athleteID uuid.UUID) ([]entities.ChatSession, error) {
 	return s.repo.ListChatSessions(ctx, athleteID)
 }

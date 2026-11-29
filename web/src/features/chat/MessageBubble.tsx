@@ -13,24 +13,28 @@ export function MessageBubble({ message }: MessageBubbleProps) {
   const isUser = message.role === "user";
 
   return (
-    <div className={cn("flex", isUser ? "justify-end" : "justify-start")}>
+    <article className={cn("flex flex-col gap-1.5", isUser ? "items-end" : "items-start")} aria-label={isUser ? "You" : "Coach"}>
+      <p className={cn("px-1 text-[9px] font-bold uppercase tracking-[0.16em]", isUser ? "text-subtle" : "text-ember")}>
+        {isUser ? "You" : "Coach"}
+      </p>
       <div
+        aria-busy={message.streaming || undefined}
         className={cn(
-          "max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+          "max-w-[92%] rounded-2xl px-4 py-3 text-sm leading-6 shadow-card sm:max-w-[85%]",
           isUser
-            ? "bg-neutral-100 text-neutral-900"
-            : "bg-neutral-800/80 text-neutral-100",
-          message.streaming && "animate-pulse",
+            ? "rounded-br-md bg-pine text-white"
+            : "rounded-bl-md border border-line/80 bg-surface text-ink",
+          message.streaming && "opacity-75",
         )}
       >
         {isUser ? (
-          <p className="whitespace-pre-wrap">{message.content}</p>
+          <p className="whitespace-pre-wrap break-words">{message.content}</p>
         ) : (
-          <div className="prose prose-invert prose-sm max-w-none prose-p:my-1 prose-li:my-0.5 prose-strong:text-neutral-100 prose-code:text-neutral-200">
+          <div className="prose prose-sm max-w-none break-words prose-headings:font-display prose-headings:text-2xl prose-headings:text-ink prose-p:my-1 prose-p:leading-6 prose-li:my-0.5 prose-li:marker:text-ember prose-strong:font-semibold prose-strong:text-ink prose-code:break-words prose-code:text-pine prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:bg-pine prose-pre:text-white">
             <ReactMarkdown>{message.content}</ReactMarkdown>
           </div>
         )}
       </div>
-    </div>
+    </article>
   );
 }

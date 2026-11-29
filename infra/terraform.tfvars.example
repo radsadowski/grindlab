@@ -1,0 +1,11 @@
+# Copy this to a local, gitignored terraform.tfvars only for planning review.
+# Preferred injection: environment/secret manager, not values stored in this file.
+aws_region             = "eu-central-1"
+aws_region_us_east_1   = "us-east-1"
+api_domain             = "api.grindlab.pro"
+app_domain             = "grindlab.pro"
+cognito_domain         = "login.grindlab.pro"
+terraform_state_bucket = "REPLACE_WITH_GLOBALLY_UNIQUE_BUCKET_NAME"
+neon_org_id            = "REPLACE_WITH_NEON_ORG_ID"
+neon_region_id         = "aws-eu-central-1"
+neon_api_key           = "REPLACE_WITH_TF_VAR_neon_api_key"

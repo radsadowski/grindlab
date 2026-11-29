@@ -1,2 +1,77 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
+
+@theme {
+  --font-sans: "Barlow", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "Barlow Condensed", "Avenir Next Condensed", "Arial Narrow", sans-serif;
+
+  --color-canvas: #f3f3ec;
+  --color-surface: #fffef9;
+  --color-ink: #17382d;
+  --color-muted: #5d6e63;
+  --color-subtle: #7a887d;
+  --color-line: #d9ded3;
+  --color-pine: #173e32;
+  --color-pine-light: #245746;
+  --color-volt: #d8f878;
+  --color-ember: #bd5635;
+
+  --shadow-card: 0 1px 2px rgb(22 54 44 / 0.04), 0 14px 36px -22px rgb(22 54 44 / 0.22);
+  --shadow-lift: 0 3px 5px rgb(22 54 44 / 0.04), 0 20px 42px -20px rgb(22 54 44 / 0.26);
+  --ease-athletic: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    font-synthesis: none;
+    font-optical-sizing: auto;
+  }
+
+  html {
+    min-width: 320px;
+    background: var(--color-canvas);
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    text-wrap: pretty;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--color-volt);
+    color: var(--color-pine);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

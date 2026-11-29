@@ -8,7 +8,7 @@ import (
 	"syscall"
 )
 
-// @title           vcoach API
+// @title           GrindLab API
 // @version         1.0
 // @description     Personal AI athletic training coach — chat-first, self-hosted.
 // @description     The current athlete is resolved server-side (personal-first MVP); requests need no authentication headers yet.

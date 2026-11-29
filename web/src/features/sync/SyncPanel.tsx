@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSyncStatus, syncNow } from "@vcoach/shared";
 import { Button } from "../../components/ui/button";
+import { Icon } from "../../components/ui/icons";
 import { cn, formatDate } from "../../lib/utils";
 
 export function SyncPanel() {
@@ -20,29 +21,32 @@ export function SyncPanel() {
     .at(-1);
 
   return (
-    <div className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-neutral-400">Garmin sync</span>
-        <Button size="sm" variant="outline" onClick={() => sync.mutate()} disabled={sync.isPending}>
-          {sync.isPending ? "Syncing…" : "Sync now"}
+    <section className="rounded-2xl border border-white/10 bg-white/[0.055] p-4 text-white" aria-label="Garmin synchronization">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className={cn("size-2 shrink-0 rounded-full", status.data ? (hasError ? "bg-amber-400" : "bg-volt") : "bg-[#789584]")} aria-hidden="true" />
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#c2d2c8]">Garmin sync</p>
+        </div>
+        <Button size="sm" onClick={() => sync.mutate()} disabled={sync.isPending} className="px-3 text-xs">
+          <Icon name="sync" className={cn("size-3.5", sync.isPending && "animate-spin")} />{sync.isPending ? "Syncing…" : "Sync now"}
         </Button>
       </div>
-      <p className="mt-2 text-xs text-neutral-500">
+      <p className="mt-3 break-words text-[11px] leading-5 text-[#9eb7a7]">
         {hasError ? "Last error: " : "Last sync: "}
-        <span className={cn(hasError ? "text-amber-400" : "text-neutral-400")}>
+        <span className={cn("font-medium", hasError ? "text-amber-300" : "text-[#c2d2c8]")}>
           {hasError
             ? (status.data?.sources.find((source) => source.lastError)?.lastError ?? "unknown")
             : formatDate(lastSync ?? null)}
         </span>
       </p>
-      {sync.data && (sync.data.errors?.length ?? 0) > 0 && (
-        <p className="mt-1 text-xs text-amber-500">{sync.data.errors?.join("; ")}</p>
-      )}
-      {sync.data && (sync.data.errors?.length ?? 0) === 0 && (
-        <p className="mt-1 text-xs text-emerald-400">
-          Synced {sync.data.activitiesSynced} activities, {sync.data.healthDaysSynced} health days.
-        </p>
-      )}
-    </div>
+      <div aria-live="polite">
+        {sync.data && (sync.data.errors?.length ?? 0) > 0 ? (
+          <p className="mt-2 text-[11px] leading-5 text-amber-300">{sync.data.errors?.join("; ")}</p>
+        ) : null}
+        {sync.data && (sync.data.errors?.length ?? 0) === 0 ? (
+          <p className="mt-2 text-[11px] leading-5 text-volt">Synced {sync.data.activitiesSynced} activities, {sync.data.healthDaysSynced} health days.</p>
+        ) : null}
+      </div>
+    </section>
   );
 }

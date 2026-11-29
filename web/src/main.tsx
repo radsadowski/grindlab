@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import "./index.css";
 import App from "./App";
 import { DashboardView } from "./features/dashboard/DashboardView";
@@ -24,7 +24,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <DashboardView /> },
       { path: "chat", element: <ChatView /> },
-      { path: "chat/:sessionId", element: <ChatView /> },
+      { path: "chat/:sessionId", element: <Navigate to="/chat" replace /> },
       { path: "plan", element: <PlanView /> },
       { path: "goals", element: <GoalsView /> },
       { path: "climbing", element: <ClimbingLogView /> },

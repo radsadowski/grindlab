@@ -1,8 +1,8 @@
-# vcoach
+# GrindLab
 
 Personal AI athletic training coach — chat-first, self-hosted, provider-neutral.
 
-vcoach ingests your Garmin Connect data (Personal API), builds an athlete
+GrindLab ingests your Garmin Connect data (Personal API), builds an athlete
 profile, and lets an LLM coach (any OpenAI-compatible provider — OpenRouter by
 default) create structured goals and versioned training plans through chat.
 Completed workouts flow back in as compliance; climbing goals track from a

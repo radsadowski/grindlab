@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { archivePlan, getPlan, listPlans } from "@vcoach/shared";
 import { PlanView } from "./PlanView";
 
@@ -14,7 +15,9 @@ function renderPlan() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <PlanView />
+      <MemoryRouter>
+        <PlanView />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

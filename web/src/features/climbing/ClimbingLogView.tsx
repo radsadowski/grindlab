@@ -3,9 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createClimbingSession, deleteClimbingSession, listClimbingSessions } from "@vcoach/shared";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
-import { Card, CardContent, CardTitle } from "../../components/ui/card";
+import { Card, CardContent, CardDescription, CardTitle } from "../../components/ui/card";
+import { Icon } from "../../components/ui/icons";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
+import { PageHeader } from "../../components/ui/page-header";
+import { Select } from "../../components/ui/select";
 import { formatDate } from "../../lib/utils";
 
 export function ClimbingLogView() {
@@ -53,97 +56,79 @@ export function ClimbingLogView() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-8">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight">Climbing log</h1>
-        <p className="mt-1 text-sm text-neutral-400">
-          Manual sessions — the source for boulder and lead goal progress.
-        </p>
-      </header>
+    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
+      <PageHeader
+        eyebrow="Climbing journal"
+        title="Small sessions. Big sends."
+        description="Manual sessions — the source for boulder and lead goal progress."
+      />
 
-      <Card>
-        <CardTitle>Log a session</CardTitle>
-        <CardContent className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div className="space-y-1">
-            <Label htmlFor="date">Date</Label>
-            <Input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+        <Card>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ember">Add to the journey</p>
+              <CardTitle className="mt-2 text-3xl">Log a session</CardTitle>
+              <CardDescription>Capture the work while the details are still fresh.</CardDescription>
+            </div>
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-volt/55 text-pine"><Icon name="climbing" /></span>
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="venue">Venue</Label>
-            <Input id="venue" value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="gym / board" />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="discipline">Discipline</Label>
-            <select
-              id="discipline"
-              value={discipline}
-              onChange={(e) => setDiscipline(e.target.value)}
-              className="h-9 w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 text-sm text-neutral-100"
-            >
-              <option value="boulder">Boulder</option>
-              <option value="lead">Lead</option>
-            </select>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="sent">Hardest sent</Label>
-            <Input id="sent" value={hardestSent} onChange={(e) => setHardestSent(e.target.value)} placeholder="6B" />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="attempted">Hardest attempted</Label>
-            <Input id="attempted" value={hardestAttempted} onChange={(e) => setHardestAttempted(e.target.value)} placeholder="6B+" />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="attempts">Attempts</Label>
-            <Input id="attempts" type="number" min={0} value={attempts} onChange={(e) => setAttempts(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="rpe">RPE (1–10)</Label>
-            <Input id="rpe" type="number" min={1} max={10} value={rpe} onChange={(e) => setRpe(e.target.value)} />
-          </div>
-          <div className="flex items-end">
-            <Button onClick={submit} disabled={create.isPending || !hardestSent}>
-              {create.isPending ? "Saving…" : "Log session"}
-            </Button>
-          </div>
-        </CardContent>
-        {error && <CardContent><p className="text-sm text-red-400">{error}</p></CardContent>}
-      </Card>
+          <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5"><Label htmlFor="date">Date</Label><Input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label htmlFor="venue">Venue</Label><Input id="venue" value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="gym / board" /></div>
+            <div className="space-y-1.5">
+              <Label htmlFor="discipline">Discipline</Label>
+              <Select id="discipline" value={discipline} onChange={(e) => setDiscipline(e.target.value)}>
+                <option value="boulder">Boulder</option><option value="lead">Lead</option>
+              </Select>
+            </div>
+            <div className="space-y-1.5"><Label htmlFor="sent">Hardest sent</Label><Input id="sent" value={hardestSent} onChange={(e) => setHardestSent(e.target.value)} placeholder="6B" /></div>
+            <div className="space-y-1.5"><Label htmlFor="attempted">Hardest attempted</Label><Input id="attempted" value={hardestAttempted} onChange={(e) => setHardestAttempted(e.target.value)} placeholder="6B+" /></div>
+            <div className="space-y-1.5"><Label htmlFor="attempts">Attempts</Label><Input id="attempts" type="number" min={0} value={attempts} onChange={(e) => setAttempts(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label htmlFor="rpe">RPE (1–10)</Label><Input id="rpe" type="number" min={1} max={10} value={rpe} onChange={(e) => setRpe(e.target.value)} /></div>
+            <div className="border-t border-line pt-4 sm:col-span-2 sm:flex sm:items-center sm:justify-between">
+              <p className="mb-3 text-xs leading-5 text-subtle sm:mb-0">Hardest sent is required. Everything else adds context.</p>
+              <Button onClick={submit} disabled={create.isPending || !hardestSent}>
+                <Icon name="plus" className="size-4" />{create.isPending ? "Saving…" : "Log session"}
+              </Button>
+            </div>
+          </CardContent>
+          {error ? <CardContent><p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p></CardContent> : null}
+        </Card>
 
-      <Card>
-        <CardTitle>Sessions</CardTitle>
-        <CardContent className="space-y-2">
-          {sessions.data?.length ? (
-            sessions.data.map((session) => (
-              <div
-                key={session.id}
-                className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/50 px-3 py-2"
-              >
-                <div>
-                  <p className="text-sm text-neutral-200">
-                    <span className="font-medium">{formatDate(session.sessionDate)}</span>
-                    {session.venue ? ` · ${session.venue}` : ""} · sent{" "}
-                    <span className="font-semibold text-emerald-400">{session.hardestSent}</span>
-                    {session.hardestAttempted !== session.hardestSent && ` (tried ${session.hardestAttempted})`}
-                  </p>
-                  <p className="text-xs text-neutral-500">
-                    {session.attempts} attempts{session.rpe ? ` · RPE ${session.rpe}` : ""}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge variant={session.discipline === "boulder" ? "info" : "default"}>
-                    {session.discipline}
-                  </Badge>
-                  <Button size="sm" variant="ghost" onClick={() => remove.mutate(session.id)}>
-                    Delete
-                  </Button>
-                </div>
+        <Card>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ember">Proof of work</p>
+          <CardTitle className="mt-2 text-3xl">Sessions</CardTitle>
+          <CardDescription>Your latest time on the wall, at a glance.</CardDescription>
+          <CardContent className="space-y-2.5">
+            {sessions.data?.length ? (
+              sessions.data.map((session) => (
+                <article key={session.id} className="rounded-xl border border-line/80 bg-canvas/55 px-4 py-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink">{formatDate(session.sessionDate)}</p>
+                      {session.venue ? <p className="mt-0.5 text-xs text-muted">{session.venue}</p> : null}
+                    </div>
+                    <Badge variant={session.discipline === "boulder" ? "info" : "default"}>{session.discipline}</Badge>
+                  </div>
+                  <div className="mt-3 flex flex-col gap-3 border-t border-line/70 pt-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                      <p className="text-sm text-muted">Sent <span className="font-display text-2xl font-semibold text-pine">{session.hardestSent}</span>{session.hardestAttempted !== session.hardestSent ? ` · tried ${session.hardestAttempted}` : ""}</p>
+                      <p className="mt-1 text-xs tabular-nums text-subtle">{session.attempts} attempts{session.rpe ? ` · RPE ${session.rpe}` : ""}</p>
+                    </div>
+                    <Button size="sm" variant="ghost" onClick={() => remove.mutate(session.id)}>Delete</Button>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <div className="rounded-xl border border-dashed border-line bg-canvas/60 p-8 text-center">
+                <Icon name="climbing" className="mx-auto size-7 text-subtle" />
+                <p className="mt-3 text-sm text-muted">No sessions logged yet.</p>
               </div>
-            ))
-          ) : (
-            <p className="text-sm text-neutral-500">No sessions logged yet.</p>
-          )}
-        </CardContent>
-      </Card>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

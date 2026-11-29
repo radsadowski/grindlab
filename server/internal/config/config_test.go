@@ -7,8 +7,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func setEnv(t *testing.T, env map[string]string) {
+	t.Helper()
+	for name, value := range env {
+		t.Setenv(name, value)
+	}
+}
+
 func TestLoad(t *testing.T) {
-	t.Parallel()
 	tests := map[string]struct {
 		env     map[string]string
 		want    Config
@@ -17,9 +23,11 @@ func TestLoad(t *testing.T) {
 		"minimal config applies defaults": {
 			env: map[string]string{"DATABASE_URL": "postgres://localhost/vcoach"},
 			want: Config{
-				DatabaseURL:  "postgres://localhost/vcoach",
-				Port:         "8080",
-				SyncInterval: 60 * time.Minute,
+				Environment:         "development",
+				DatabaseURL:         "postgres://localhost/vcoach",
+				Port:                "8080",
+				SyncInterval:        60 * time.Minute,
+				SyncIntervalMinutes: 60,
 			},
 		},
 		"full config is passed through": {
@@ -33,13 +41,15 @@ func TestLoad(t *testing.T) {
 				"SYNC_INTERVAL_MIN": "15",
 			},
 			want: Config{
-				DatabaseURL:  "postgres://db/vcoach",
-				Port:         "9090",
-				LLMBaseURL:   "https://openrouter.ai/api/v1",
-				LLMAPIKey:    "secret",
-				LLMModel:     "some/model",
-				GarminAPIKey: "garmin-secret",
-				SyncInterval: 15 * time.Minute,
+				Environment:         "development",
+				DatabaseURL:         "postgres://db/vcoach",
+				Port:                "9090",
+				LLMBaseURL:          "https://openrouter.ai/api/v1",
+				LLMAPIKey:           "secret",
+				LLMModel:            "some/model",
+				GarminAPIKey:        "garmin-secret",
+				SyncInterval:        15 * time.Minute,
+				SyncIntervalMinutes: 15,
 			},
 		},
 		"missing DATABASE_URL fails": {
@@ -58,14 +68,9 @@ func TestLoad(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
 			r := require.New(t)
-
-			// given
-			env := func(key string) string { return tt.env[key] }
-
-			// when
-			got, err := load(env)
+			setEnv(t, tt.env)
+			got, err := Load()
 
 			// then
 			if tt.wantErr {

@@ -12,15 +12,20 @@ import (
 const chatSessionColumns = `id, athlete_id, title, created_at, updated_at`
 const chatMessageColumns = `id, chat_session_id, athlete_id, role, content, tool_calls, created_at`
 
-// CreateChatSession inserts a chat session.
+// CreateChatSession returns the athlete's canonical chat, creating it once.
+// The initial title is preserved when the chat already exists.
 func (r *Repository) CreateChatSession(ctx context.Context, athleteID uuid.UUID, title string) (entities.ChatSession, error) {
-	const q = `INSERT INTO chat_sessions (athlete_id, title) VALUES ($1, $2) RETURNING ` + chatSessionColumns
+	const q = `
+		INSERT INTO chat_sessions (athlete_id, title)
+		VALUES ($1, $2)
+		ON CONFLICT (athlete_id) DO UPDATE SET title = chat_sessions.title
+		RETURNING ` + chatSessionColumns
 
-	var created entities.ChatSession
-	if err := r.db.GetContext(ctx, &created, q, athleteID, title); err != nil {
-		return entities.ChatSession{}, fmt.Errorf("insert chat session: %w", err)
+	var session entities.ChatSession
+	if err := r.db.GetContext(ctx, &session, q, athleteID, title); err != nil {
+		return entities.ChatSession{}, fmt.Errorf("get or create chat session: %w", err)
 	}
-	return created, nil
+	return session, nil
 }
 
 // GetChatSession returns a chat session scoped to the athlete.

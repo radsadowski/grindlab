@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -12,6 +12,8 @@ vi.mock("@vcoach/shared", () => ({
   listChatSessions: vi.fn().mockResolvedValue([]),
   streamChatMessage: vi.fn(),
 }));
+
+const canonicalSession = { id: "s1", athleteId: "a1", title: "Training coach", createdAt: "", updatedAt: "" };
 
 function renderChat(initialEntry = "/chat") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -30,11 +32,23 @@ function renderChat(initialEntry = "/chat") {
 describe("ChatView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(createChatSession).mockResolvedValue(canonicalSession);
+    vi.mocked(listChatMessages).mockResolvedValue([]);
     vi.mocked(listChatSessions).mockResolvedValue([]);
     window.history.replaceState({}, "", "/chat");
   });
 
-  it("shows history messages of the opened session", async () => {
+  it("resumes the canonical chat without multi-chat controls", async () => {
+    renderChat();
+
+    await waitFor(() => expect(createChatSession).toHaveBeenCalledWith());
+    expect(listChatSessions).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "New chat" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show conversations" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Conversations" })).not.toBeInTheDocument();
+  });
+
+  it("shows history messages from the canonical session", async () => {
     vi.mocked(listChatMessages).mockResolvedValue([
       {
         id: "1",
@@ -55,15 +69,14 @@ describe("ChatView", () => {
         createdAt: "2026-11-23T10:00:05Z",
       },
     ]);
-    renderChat("/chat/s1");
+    renderChat();
 
     expect(await screen.findByText("hello coach")).toBeInTheDocument();
     expect(screen.getByText("hello athlete")).toBeInTheDocument();
+    expect(listChatMessages).toHaveBeenCalledWith("s1");
   });
 
-  it("streams the coach reply as it arrives", async () => {
-    const session = { id: "s1", athleteId: "a1", title: "new", createdAt: "", updatedAt: "" };
-    vi.mocked(createChatSession).mockResolvedValue(session);
+  it("streams the coach reply into the same chat", async () => {
     vi.mocked(streamChatMessage).mockImplementation(async (_id, _content, onDelta) => {
       onDelta("Plan ");
       onDelta("is ready");
@@ -71,33 +84,24 @@ describe("ChatView", () => {
     });
     renderChat();
 
-    const input = screen.getByPlaceholderText("Message the coach…");
+    const input = await screen.findByPlaceholderText("Message the coach…");
     await userEvent.type(input, "make me a plan");
     await userEvent.keyboard("{Enter}");
 
-    await waitFor(() => {
-      expect(screen.getByText(/Plan is ready/)).toBeInTheDocument();
-    });
+    await waitFor(() => expect(screen.getByText(/Plan is ready/)).toBeInTheDocument());
     expect(screen.getByText("make me a plan")).toBeInTheDocument();
+    expect(streamChatMessage).toHaveBeenCalledWith("s1", "make me a plan", expect.any(Function));
+    expect(createChatSession).toHaveBeenCalledOnce();
   });
 
   it("surfaces stream errors", async () => {
-    vi.mocked(createChatSession).mockResolvedValue({
-      id: "s1",
-      athleteId: "a1",
-      title: "new",
-      createdAt: "",
-      updatedAt: "",
-    });
     vi.mocked(streamChatMessage).mockRejectedValue(new Error("coach is unavailable"));
     renderChat();
 
-    const input = screen.getByPlaceholderText("Message the coach…");
+    const input = await screen.findByPlaceholderText("Message the coach…");
     await userEvent.type(input, "hello");
     await userEvent.keyboard("{Enter}");
 
-    await waitFor(() => {
-      expect(screen.getByText(/coach is unavailable/)).toBeInTheDocument();
-    });
+    await waitFor(() => expect(screen.getByText(/coach is unavailable/)).toBeInTheDocument());
   });
 });

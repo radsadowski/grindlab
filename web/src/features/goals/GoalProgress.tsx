@@ -2,13 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { getGoalProgress } from "@vcoach/shared";
 import { formatNumber } from "../../lib/utils";
 
+const metricsClass = "grid grid-cols-1 gap-3 sm:grid-cols-3";
+
 export function GoalProgress({ goalId }: { goalId: string }) {
   const progress = useQuery({
     queryKey: ["goal-progress", goalId],
     queryFn: () => getGoalProgress(goalId),
   });
 
-  if (progress.isPending) return <p className="text-sm text-neutral-500">Loading progress…</p>;
+  if (progress.isPending) return <p role="status" className="rounded-xl bg-canvas/70 p-4 text-sm text-muted">Loading progress…</p>;
   if (progress.isError || !progress.data) return null;
 
   const data = progress.data;
@@ -16,16 +18,10 @@ export function GoalProgress({ goalId }: { goalId: string }) {
   if (data.run) {
     const run = data.run;
     return (
-      <div className="grid grid-cols-3 gap-4 text-sm">
+      <div className={metricsClass}>
         <Metric label="Longest run (30d)" value={`${formatNumber(run.longestRunKm)} km`} />
-        <Metric
-          label="Best pace (30d)"
-          value={run.bestPaceSecPerKm ? formatPace(run.bestPaceSecPerKm) : "—"}
-        />
-        <Metric
-          label="This week"
-          value={`${formatNumber(run.weeklyVolumes.at(-1)?.distanceKm ?? null)} km`}
-        />
+        <Metric label="Best pace (30d)" value={run.bestPaceSecPerKm ? formatPace(run.bestPaceSecPerKm) : "—"} />
+        <Metric label="This week" value={`${formatNumber(run.weeklyVolumes.at(-1)?.distanceKm ?? null)} km`} />
       </div>
     );
   }
@@ -33,12 +29,9 @@ export function GoalProgress({ goalId }: { goalId: string }) {
   if (data.climb) {
     const climb = data.climb;
     return (
-      <div className="grid grid-cols-3 gap-4 text-sm">
+      <div className={metricsClass}>
         <Metric label="Hardest sent (30d)" value={climb.hardestSent || "—"} />
-        <Metric
-          label="Gap to target"
-          value={climb.rankGap === 0 ? "at target!" : `${climb.rankGap} grade${climb.rankGap === 1 ? "" : "s"}`}
-        />
+        <Metric label="Gap to target" value={climb.rankGap === 0 ? "at target!" : `${climb.rankGap} grade${climb.rankGap === 1 ? "" : "s"}`} />
         <Metric label="Sessions (30d)" value={`${climb.sessions30d} · ${climb.attempts30d} attempts`} />
       </div>
     );
@@ -49,9 +42,9 @@ export function GoalProgress({ goalId }: { goalId: string }) {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <p className="text-xs text-neutral-500">{label}</p>
-      <p className="mt-0.5 font-semibold text-neutral-200">{value}</p>
+    <div className="rounded-xl border border-line/70 bg-canvas/65 px-4 py-3">
+      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted">{label}</p>
+      <p className="mt-1.5 font-display text-2xl font-semibold leading-none text-ink tabular-nums">{value}</p>
     </div>
   );
 }

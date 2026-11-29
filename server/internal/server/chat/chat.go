@@ -141,37 +141,26 @@ func (h *handler) sendMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	flusher, ok := w.(http.Flusher)
+	if r.Context().Err() != nil {
+		return
+	}
+
+	stream, ok := httpx.NewEventStream(w)
 	if !ok {
 		httpx.WriteError(w, domainerrors.NewValidationError("streaming unsupported"))
 		return
 	}
 
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	w.WriteHeader(http.StatusOK)
-	flusher.Flush()
-
-	writeEvent := func(event string, data any) bool {
-		payload, err := json.Marshal(data)
-		if err != nil {
-			return false
-		}
-		if _, err := w.Write([]byte("event: " + event + "\ndata: " + string(payload) + "\n\n")); err != nil {
-			return false
-		}
-		flusher.Flush()
-		return true
-	}
-
 	message, err := h.coach.SendMessage(r.Context(), httpx.AthleteID(r.Context()), sessionID, body.Content, func(delta string) {
-		writeEvent("delta", map[string]string{"delta": delta})
+		stream.WriteEvent("delta", map[string]string{"delta": delta})
 	})
+	if stream.Err() != nil {
+		return
+	}
 	if err != nil {
-		writeEvent("error", map[string]string{"error": "coach is unavailable: " + err.Error()})
+		stream.WriteEvent("error", map[string]string{"error": "coach is unavailable: " + err.Error()})
 		return
 	}
 
-	writeEvent("done", map[string]string{"messageId": message.ID.String()})
+	stream.WriteEvent("done", map[string]string{"messageId": message.ID.String()})
 }
