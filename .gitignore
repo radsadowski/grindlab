@@ -1,4 +1,5 @@
 .env
+.devbox/
 node_modules/
 dist/
 server/bin/

@@ -1500,6 +1500,9 @@ const docTemplate = `{
                 "athleteId": {
                     "type": "string"
                 },
+                "attempts": {
+                    "type": "integer"
+                },
                 "completedAt": {
                     "type": "string"
                 },
@@ -1516,6 +1519,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
+                    "type": "string"
+                },
+                "nextAttemptAt": {
                     "type": "string"
                 },
                 "status": {
@@ -1853,7 +1859,7 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "localhost:8080",
 	BasePath:         "/api",
 	Schemes:          []string{"http", "https"},
-	Title:            "vcoach API",
+	Title:            "GrindLab API",
 	Description:      "Personal AI athletic training coach — chat-first, self-hosted.\nThe current athlete is resolved server-side (personal-first MVP); requests need no authentication headers yet.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,

@@ -76,6 +76,10 @@ vcoach/
 
 ## Development
 
+### Toolchain (Devbox)
+
+The toolchain (Go 1.26, `swag`, `air`, Node 26, GNU make) is pinned in `devbox.json`/`devbox.lock`. `make` targets run their toolchain commands through devbox automatically; use `devbox shell` for an interactive environment. Devbox does not manage Docker — use your host daemon for `docker compose` and testcontainers.
+
 ### Common commands
 
 ```bash

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.22.0/.schema/devbox.schema.json",
+  "packages": {
+    "gnumake": "",
+    "go@1.26.11": "",
+    "go-swag@1.16.6": "",
+    "air@1.67.4": "",
+    "nodejs_26@26.13.1": ""
+  },
+  "shell": {
+    "init_hook": [],
+    "scripts": {
+      "test": [
+        "echo \"Use 'make test' to run the project suites\" && exit 1"
+      ]
+    }
+  }
+}

@@ -345,6 +345,8 @@ definitions:
     properties:
       athleteId:
         type: string
+      attempts:
+        type: integer
       completedAt:
         type: string
       content:
@@ -356,6 +358,8 @@ definitions:
       error:
         type: string
       id:
+        type: string
+      nextAttemptAt:
         type: string
       status:
         $ref: '#/definitions/entities.SummaryTaskStatus'
@@ -577,7 +581,7 @@ info:
   description: |-
     Personal AI athletic training coach — chat-first, self-hosted.
     The current athlete is resolved server-side (personal-first MVP); requests need no authentication headers yet.
-  title: vcoach API
+  title: GrindLab API
   version: "1.0"
 paths:
   /activities:

@@ -1,0 +1,176 @@
+{
+  "lockfile_version": "1",
+  "packages": {
+    "air@1.67.4": {
+      "last_modified": "2026-11-22T18:15:35Z",
+      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#air",
+      "source": "devbox-search",
+      "version": "1.67.4",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/6z3xv4x2hqxnlvkli9c01n7kaqjpwk1q-air-1.67.4",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/6z3xv4x2hqxnlvkli9c01n7kaqjpwk1q-air-1.67.4"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/r2kianwcil1zzwbp6nz4pf47l7jf3zhv-air-1.67.4",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/r2kianwcil1zzwbp6nz4pf47l7jf3zhv-air-1.67.4"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/c20a0zxv6ijsqpwa41frd1cjrppqg2j1-air-1.67.4",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/c20a0zxv6ijsqpwa41frd1cjrppqg2j1-air-1.67.4"
+        }
+      }
+    },
+    "github:NixOS/nixpkgs/nixpkgs-unstable": {
+      "last_modified": "2026-11-19T13:46:25Z",
+      "resolved": "github:NixOS/nixpkgs/19cfded70b91ca0981373973c5b1efffdd4d6647?lastModified=1795095985&narHash=sha256-DOTZsOOoEtOY0ysY9L6JzyDHZm4lGBr6P1bt1mFXcRw%3D"
+    },
+    "gnumake": {
+      "resolved": "github:NixOS/nixpkgs/19cfded70b91ca0981373973c5b1efffdd4d6647?narHash=sha256-DOTZsOOoEtOY0ysY9L6JzyDHZm4lGBr6P1bt1mFXcRw%3D#gnumake",
+      "source": "nixpkg"
+    },
+    "go-swag@1.16.6": {
+      "last_modified": "2026-11-22T18:15:35Z",
+      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#go-swag",
+      "source": "devbox-search",
+      "version": "1.16.6",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/wbqmh9m31i890bgp4j017ww3f26nn6l8-go-swag-1.16.6",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/wbqmh9m31i890bgp4j017ww3f26nn6l8-go-swag-1.16.6"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/a328md4drk7z0zl3i352k0mljafqlzms-go-swag-1.16.6",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/a328md4drk7z0zl3i352k0mljafqlzms-go-swag-1.16.6"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/6dk6cspqqx7lz0cjxnn6pbmq6ykizb0d-go-swag-1.16.6",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/6dk6cspqqx7lz0cjxnn6pbmq6ykizb0d-go-swag-1.16.6"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/f67j98nwypsp6w12qczgnfxfx21l93py-go-swag-1.16.6",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/f67j98nwypsp6w12qczgnfxfx21l93py-go-swag-1.16.6"
+        }
+      }
+    },
+    "go@1.26.11": {
+      "last_modified": "2026-11-22T18:15:35Z",
+      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#go_1_26",
+      "source": "devbox-search",
+      "version": "1.26.11",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/hmjhwj5p61f29lrkl2hgv3j2g0y61iks-go-1.26.11",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/hmjhwj5p61f29lrkl2hgv3j2g0y61iks-go-1.26.11"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/1ijqq2fnql1xd9z42rygnrppgfpqk68i-go-1.26.11",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/1ijqq2fnql1xd9z42rygnrppgfpqk68i-go-1.26.11"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/5yf131gcc87j4lwcjixvp5mbszcgk674-go-1.26.11",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/5yf131gcc87j4lwcjixvp5mbszcgk674-go-1.26.11"
+        }
+      }
+    },
+    "nodejs_26@26.13.1": {
+      "last_modified": "2026-11-22T18:15:35Z",
+      "plugin_version": "0.0.6",
+      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#nodejs_26",
+      "source": "devbox-search",
+      "version": "26.13.1",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/a1w6d4q0cvrih7vnk3spf274c8ds438i-nodejs-26.13.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/a1w6d4q0cvrih7vnk3spf274c8ds438i-nodejs-26.13.1"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/2i6qk0wimn4mzv16al4bf6n154axknrw-nodejs-26.13.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/2i6qk0wimn4mzv16al4bf6n154axknrw-nodejs-26.13.1"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/d9i3p0ykvcz4f3jnpgjxmr7xa5yikibc-nodejs-26.13.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/d9i3p0ykvcz4f3jnpgjxmr7xa5yikibc-nodejs-26.13.1"
+        }
+      }
+    }
+  }
+}

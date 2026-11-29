@@ -6,7 +6,7 @@
     "swagger": "2.0",
     "info": {
         "description": "Personal AI athletic training coach — chat-first, self-hosted.\nThe current athlete is resolved server-side (personal-first MVP); requests need no authentication headers yet.",
-        "title": "vcoach API",
+        "title": "GrindLab API",
         "contact": {},
         "version": "1.0"
     },
@@ -1498,6 +1498,9 @@
                 "athleteId": {
                     "type": "string"
                 },
+                "attempts": {
+                    "type": "integer"
+                },
                 "completedAt": {
                     "type": "string"
                 },
@@ -1514,6 +1517,9 @@
                     "type": "string"
                 },
                 "id": {
+                    "type": "string"
+                },
+                "nextAttemptAt": {
                     "type": "string"
                 },
                 "status": {
